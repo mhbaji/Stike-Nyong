@@ -33,6 +33,12 @@ class ControlSession(scope: CoroutineScope) {
         _state.value = ControlState()
     }
 
+    /** Let go of everything and send the neutral characters (used when the app leaves the screen). */
+    fun releaseControls() {
+        _state.value = ControlState()
+        sender.releaseAll()
+    }
+
     fun setMode(mode: SendMode) {
         sender.mode = mode
     }

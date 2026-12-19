@@ -1,29 +1,31 @@
 package com.mhbaji.stikenyong.features.control
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -32,22 +34,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import com.mhbaji.stikenyong.R
 import com.mhbaji.stikenyong.core.protocol.Action
+import com.mhbaji.stikenyong.core.protocol.AxisMapping
 import com.mhbaji.stikenyong.core.protocol.SendMode
-import com.mhbaji.stikenyong.core.protocol.Steering
-import com.mhbaji.stikenyong.core.protocol.Throttle
 import com.mhbaji.stikenyong.core.transport.ConnectionStatus
 
 /**
- * Phase 1 test screen: temporary hold-buttons stand in for the joysticks
- * (Phase 2), and the log shows exactly what would be sent to the car.
+ * Main control screen. Left: steering. Right: gas (up) and brake (down).
+ * Middle: three custom buttons and, for now, a log of what is sent to the test connection.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen() {
     val scope = rememberCoroutineScope()
@@ -56,7 +59,23 @@ fun HomeScreen() {
     val log by session.transport.log.collectAsState()
     val state by session.state.collectAsState()
     var mode by remember { mutableStateOf(SendMode.ON_PRESS) }
+    var steeringAxis by remember { mutableFloatStateOf(0f) }
+    var throttleAxis by remember { mutableFloatStateOf(0f) }
     val connected = status == ConnectionStatus.CONNECTED
+
+    // Safety: leaving the app releases everything and sends the neutral characters.
+    val lifecycleOwner = LocalContext.current as? LifecycleOwner
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) {
+                steeringAxis = 0f
+                throttleAxis = 0f
+                session.releaseControls()
+            }
+        }
+        lifecycleOwner?.lifecycle?.addObserver(observer)
+        onDispose { lifecycleOwner?.lifecycle?.removeObserver(observer) }
+    }
 
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -71,7 +90,15 @@ fun HomeScreen() {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 StatusIndicator(status)
-                Button(onClick = { if (connected) session.disconnect() else session.connect() }) {
+                Button(onClick = {
+                    if (connected) {
+                        steeringAxis = 0f
+                        throttleAxis = 0f
+                        session.disconnect()
+                    } else {
+                        session.connect()
+                    }
+                }) {
                     Text(stringResource(if (connected) R.string.disconnect else R.string.connect))
                 }
                 FilterChip(
@@ -86,40 +113,68 @@ fun HomeScreen() {
                 )
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                HoldButton(stringResource(R.string.action_gas), state.throttle == Throttle.GAS) {
-                    session.setThrottle(if (it) Throttle.GAS else Throttle.NEUTRAL)
+            Row(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                // Left: steering
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    AxisJoystick(
+                        orientation = JoystickOrientation.HORIZONTAL,
+                        value = steeringAxis,
+                        onValueChange = {
+                            steeringAxis = it
+                            session.setSteering(AxisMapping.steering(it))
+                        },
+                        startLabel = stringResource(R.string.action_left),
+                        endLabel = stringResource(R.string.action_right),
+                        modifier = Modifier.fillMaxWidth().height(112.dp),
+                    )
                 }
-                HoldButton(stringResource(R.string.action_brake), state.throttle == Throttle.BRAKE) {
-                    session.setThrottle(if (it) Throttle.BRAKE else Throttle.NEUTRAL)
-                }
-                HoldButton(stringResource(R.string.action_left), state.steering == Steering.LEFT) {
-                    session.setSteering(if (it) Steering.LEFT else Steering.NEUTRAL)
-                }
-                HoldButton(stringResource(R.string.action_right), state.steering == Steering.RIGHT) {
-                    session.setSteering(if (it) Steering.RIGHT else Steering.NEUTRAL)
-                }
-                HoldButton(stringResource(R.string.action_button, 1), Action.BUTTON_1 in state.pressedButtons) {
-                    session.setButton(Action.BUTTON_1, it)
-                }
-                HoldButton(stringResource(R.string.action_button, 2), Action.BUTTON_2 in state.pressedButtons) {
-                    session.setButton(Action.BUTTON_2, it)
-                }
-                HoldButton(stringResource(R.string.action_button, 3), Action.BUTTON_3 in state.pressedButtons) {
-                    session.setButton(Action.BUTTON_3, it)
-                }
-            }
 
-            Text(
-                text = stringResource(R.string.log_title),
-                style = MaterialTheme.typography.titleSmall,
-            )
-            LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                if (log.isEmpty()) {
-                    item { Text(stringResource(R.string.log_empty)) }
+                // Middle: custom buttons and log
+                Column(
+                    modifier = Modifier.weight(1.2f).fillMaxHeight(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for ((index, action) in listOf(Action.BUTTON_1, Action.BUTTON_2, Action.BUTTON_3).withIndex()) {
+                            HoldButton(
+                                label = stringResource(R.string.action_button, index + 1),
+                                pressed = action in state.pressedButtons,
+                                onChange = { session.setButton(action, it) },
+                            )
+                        }
+                    }
+                    Text(
+                        text = stringResource(R.string.log_title),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                    LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        if (log.isEmpty()) {
+                            item { Text(stringResource(R.string.log_empty), style = MaterialTheme.typography.bodySmall) }
+                        }
+                        items(log.asReversed()) { line ->
+                            Text(text = line, fontFamily = FontFamily.Monospace)
+                        }
+                    }
                 }
-                items(log.asReversed()) { line ->
-                    Text(text = line, fontFamily = FontFamily.Monospace)
+
+                // Right: gas (up) and brake (down)
+                Box(modifier = Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    AxisJoystick(
+                        orientation = JoystickOrientation.VERTICAL,
+                        value = throttleAxis,
+                        onValueChange = {
+                            throttleAxis = it
+                            session.setThrottle(AxisMapping.throttle(it))
+                        },
+                        startLabel = stringResource(R.string.action_gas),
+                        endLabel = stringResource(R.string.action_brake),
+                        modifier = Modifier.fillMaxHeight().width(112.dp),
+                    )
                 }
             }
         }
@@ -137,27 +192,5 @@ private fun StatusIndicator(status: ConnectionStatus) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(modifier = Modifier.size(14.dp).clip(CircleShape).background(color))
         Text(stringResource(labelRes))
-    }
-}
-
-/** Press and hold: reports true on touch down and false on release. */
-@Composable
-private fun HoldButton(label: String, pressed: Boolean, onChange: (Boolean) -> Unit) {
-    val color = if (pressed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
-    Box(
-        modifier = Modifier
-            .size(width = 96.dp, height = 56.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(color)
-            .pointerInput(Unit) {
-                detectTapGestures(onPress = {
-                    onChange(true)
-                    tryAwaitRelease()
-                    onChange(false)
-                })
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(label)
     }
 }
