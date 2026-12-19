@@ -82,7 +82,13 @@
     <string name="language_english">English</string>
     <string name="language_indonesian">Bahasa Indonesia</string>
     <string name="reset_layout">Reset layout</string>
-    <string name="layout_hint">Tap Done, then drag a control to move it, or drag the dot in its corner to resize it.</string>
+    <string name="layout_hint">Tap Edit layout, then drag a control to move it, or drag the dot in its corner to resize it.</string>
     <string name="edit_hint">Drag a control to move it. Drag the dot in its corner to resize it. Tap Settings for more.</string>
     <string name="log_button">Log</string>
+    <string name="indicator_wifi">Wi-Fi · %1$s:%2$s (%3$s)</string>
+    <string name="indicator_bt">Bluetooth · %1$s</string>
+    <string name="indicator_bt_none">Bluetooth · no device chosen</string>
+    <string name="indicator_test">Test connection (nothing is sent out)</string>
+    <string name="settings_view_hint">These are the current settings. Tap Edit to change them.</string>
+    <string name="edit_layout">Edit layout</string>
 </resources>

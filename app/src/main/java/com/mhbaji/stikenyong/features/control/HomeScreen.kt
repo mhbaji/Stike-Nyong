@@ -68,6 +68,8 @@ import com.mhbaji.stikenyong.data.profiles.ControlLayout
 import com.mhbaji.stikenyong.data.profiles.FileProfileStore
 import com.mhbaji.stikenyong.data.profiles.ProfileRepository
 import com.mhbaji.stikenyong.data.profiles.ThemeMode
+import com.mhbaji.stikenyong.data.settings.ConnectionSettings
+import com.mhbaji.stikenyong.data.settings.ConnectionType
 import com.mhbaji.stikenyong.features.editor.DiscardChangesDialog
 import com.mhbaji.stikenyong.features.editor.ProfilePickerDialog
 import com.mhbaji.stikenyong.features.editor.SettingsDialog
@@ -113,6 +115,7 @@ fun HomeScreen() {
     val appLanguage = remember { currentLanguage() }
     var draftLanguage by remember { mutableStateOf(appLanguage) }
     var showSettings by remember { mutableStateOf(false) }
+    var layoutMode by remember { mutableStateOf(false) }
     var showProfiles by remember { mutableStateOf(false) }
     var showLog by remember { mutableStateOf(false) }
     var confirmDiscard by remember { mutableStateOf(false) }
@@ -174,11 +177,12 @@ fun HomeScreen() {
         draft = active
         draftLanguage = appLanguage
         editing = true
-        showSettings = false
+        layoutMode = false
     }
 
     fun finishEdit() {
         editing = false
+        layoutMode = false
         showSettings = false
         confirmDiscard = false
         removeUnusedBackgrounds()
@@ -201,16 +205,25 @@ fun HomeScreen() {
     BackHandler(enabled = editing) { cancelEdit() }
 
     StikeNyongTheme(darkTheme = shown.theme == ThemeMode.DARK) {
-        if (showSettings && editing) {
+        if (showSettings) {
             SettingsDialog(
-                draft = draft,
+                draft = shown,
                 onChange = { draft = it },
-                language = draftLanguage,
+                language = if (editing) draftLanguage else appLanguage,
                 onLanguageChange = { draftLanguage = it },
                 onPickImage = {
                     imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 },
-                onClose = { showSettings = false },
+                editing = editing,
+                canSave = canSave,
+                onEdit = ::startEdit,
+                onSave = ::saveEdit,
+                onCancel = ::cancelEdit,
+                onEditLayout = {
+                    showSettings = false
+                    layoutMode = true
+                },
+                onClose = { if (editing) cancelEdit() else showSettings = false },
             )
         }
 
@@ -265,6 +278,7 @@ fun HomeScreen() {
             )
         }
 
+        val connectionSummary = connectionSummary(active.connection)
         val background = shown.background
         val contentColor = when (background.kind) {
             BackgroundKind.COLOR -> if (Color(background.color).luminance() > 0.5f) Color.Black else Color.White
@@ -291,7 +305,7 @@ fun HomeScreen() {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    StatusIndicator(status)
+                    StatusIndicator(status, connectionSummary)
                     Button(
                         enabled = !editing,
                         onClick = {
@@ -309,7 +323,6 @@ fun HomeScreen() {
                     Spacer(Modifier.weight(1f))
 
                     if (editing) {
-                        TextButton(onClick = { showSettings = true }) { Text(stringResource(R.string.settings)) }
                         TextButton(onClick = ::cancelEdit) { Text(stringResource(R.string.cancel)) }
                         Button(onClick = ::saveEdit, enabled = canSave) { Text(stringResource(R.string.save)) }
                     } else {
@@ -318,17 +331,22 @@ fun HomeScreen() {
                             onClick = { showProfiles = true },
                             label = { Text(active.name) },
                         )
-                        OutlinedButton(onClick = ::startEdit) { Text(stringResource(R.string.edit)) }
                     }
+                    OutlinedButton(
+                        onClick = {
+                            layoutMode = false
+                            showSettings = true
+                        },
+                    ) { Text(stringResource(R.string.settings)) }
                 }
 
-                if (editing) {
+                if (editing && layoutMode) {
                     Text(stringResource(R.string.edit_hint), style = MaterialTheme.typography.bodySmall)
                 }
 
                 ControlArea(
                     layout = shown.layout,
-                    editing = editing,
+                    editing = editing && layoutMode,
                     onLayoutChange = { change -> draft = draft.copy(layout = change(draft.layout)) },
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     steering = {
@@ -444,8 +462,26 @@ private fun currentLanguage(): String {
     return if (code == "id" || code == "in") "id" else "en"
 }
 
+/** One line saying how this profile connects and to what: "Wi-Fi · 192.168.4.1:8888 (TCP)" or "Bluetooth · HC-05". */
 @Composable
-private fun StatusIndicator(status: ConnectionStatus) {
+private fun connectionSummary(settings: ConnectionSettings): String = when (settings.type) {
+    ConnectionType.WIFI -> stringResource(
+        R.string.indicator_wifi,
+        settings.host.ifBlank { "?" },
+        settings.port.ifBlank { "?" },
+        stringResource(if (settings.udp) R.string.protocol_udp else R.string.protocol_tcp),
+    )
+    ConnectionType.BLUETOOTH ->
+        if (settings.btAddress.isBlank()) {
+            stringResource(R.string.indicator_bt_none)
+        } else {
+            stringResource(R.string.indicator_bt, settings.btName.ifBlank { settings.btAddress })
+        }
+    ConnectionType.TEST -> stringResource(R.string.indicator_test)
+}
+
+@Composable
+private fun StatusIndicator(status: ConnectionStatus, summary: String) {
     val (color, labelRes) = when (status) {
         ConnectionStatus.CONNECTED -> Color(0xFF4CAF50) to R.string.status_connected
         ConnectionStatus.CONNECTING -> Color(0xFFFFC107) to R.string.status_connecting
@@ -454,6 +490,9 @@ private fun StatusIndicator(status: ConnectionStatus) {
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(modifier = Modifier.size(14.dp).clip(CircleShape).background(color))
-        Text(stringResource(labelRes))
+        Column {
+            Text(stringResource(labelRes))
+            Text(summary, style = MaterialTheme.typography.bodySmall)
+        }
     }
 }

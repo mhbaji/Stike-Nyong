@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package com.mhbaji.stikenyong.features.editor
 
 import androidx.compose.foundation.background
@@ -5,7 +7,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,13 +30,16 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -59,14 +69,21 @@ fun SettingsDialog(
     language: String,
     onLanguageChange: (String) -> Unit,
     onPickImage: () -> Unit,
+    editing: Boolean,
+    canSave: Boolean,
+    onEdit: () -> Unit,
+    onSave: () -> Unit,
+    onCancel: () -> Unit,
+    onEditLayout: () -> Unit,
     onClose: () -> Unit,
 ) {
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
         Surface(
-            modifier = Modifier.fillMaxSize().padding(12.dp),
+            modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight().padding(12.dp),
             shape = RoundedCornerShape(24.dp),
             tonalElevation = 6.dp,
         ) {
@@ -80,7 +97,13 @@ fun SettingsDialog(
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.weight(1f),
                     )
-                    Button(onClick = onClose) { Text(stringResource(R.string.done)) }
+                    if (editing) {
+                        TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+                        Button(onClick = onSave, enabled = canSave) { Text(stringResource(R.string.save)) }
+                    } else {
+                        OutlinedButton(onClick = onEdit) { Text(stringResource(R.string.edit)) }
+                        Button(onClick = onClose) { Text(stringResource(R.string.done)) }
+                    }
                 }
 
                 Column(
@@ -91,6 +114,14 @@ fun SettingsDialog(
                         .padding(top = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                    if (!editing) {
+                        Text(stringResource(R.string.settings_view_hint), style = MaterialTheme.typography.bodySmall)
+                    }
+                    Box {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.alpha(if (editing) 1f else 0.7f),
+                    ) {
                     SectionTitle(R.string.section_profile)
                     OutlinedTextField(
                         value = draft.name,
@@ -117,9 +148,16 @@ fun SettingsDialog(
                     ButtonsSection(draft, onChange)
 
                     SectionTitle(R.string.section_appearance)
-                    AppearanceSection(draft, onChange, language, onLanguageChange, onPickImage)
+                    AppearanceSection(draft, onChange, language, onLanguageChange, onPickImage, editing, onEditLayout)
+                    }
+                    // Read-only: swallow taps so nothing can be changed without pressing Edit.
+                    if (!editing) {
+                        Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { } })
+                    }
+                    }
                 }
             }
+        }
         }
     }
 }
@@ -136,10 +174,7 @@ private fun SectionTitle(textRes: Int) {
 
 @Composable
 private fun SendingSection(draft: Profile, onChange: (Profile) -> Unit) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.setting_send_mode))
         FilterChip(
             selected = draft.sendMode == SendMode.STREAM,
@@ -163,10 +198,7 @@ private fun SendingSection(draft: Profile, onChange: (Profile) -> Unit) {
         valueRange = Profile.MIN_INTERVAL_MS.toFloat()..Profile.MAX_INTERVAL_MS.toFloat(),
     )
 
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.setting_terminator))
         Terminator.entries.forEach { terminator ->
             FilterChip(
@@ -249,8 +281,10 @@ private fun AppearanceSection(
     language: String,
     onLanguageChange: (String) -> Unit,
     onPickImage: () -> Unit,
+    editing: Boolean,
+    onEditLayout: () -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.setting_theme))
         FilterChip(
             selected = draft.theme == ThemeMode.DARK,
@@ -264,7 +298,7 @@ private fun AppearanceSection(
         )
     }
 
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.setting_background))
         FilterChip(
             selected = draft.background.kind == BackgroundKind.NONE,
@@ -318,7 +352,7 @@ private fun AppearanceSection(
         BackgroundKind.NONE -> Unit
     }
 
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.setting_language))
         FilterChip(
             selected = language == "en",
@@ -332,12 +366,13 @@ private fun AppearanceSection(
         )
     }
 
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Button(onClick = onEditLayout, enabled = editing) { Text(stringResource(R.string.edit_layout)) }
         OutlinedButton(onClick = { onChange(draft.copy(layout = ControlLayout())) }) {
             Text(stringResource(R.string.reset_layout))
         }
-        Text(stringResource(R.string.layout_hint), style = MaterialTheme.typography.bodySmall)
     }
+    Text(stringResource(R.string.layout_hint), style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable

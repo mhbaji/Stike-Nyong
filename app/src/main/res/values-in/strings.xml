@@ -82,7 +82,13 @@
     <string name="language_english">English</string>
     <string name="language_indonesian">Bahasa Indonesia</string>
     <string name="reset_layout">Atur ulang tata letak</string>
-    <string name="layout_hint">Tekan Selesai, lalu geser kontrol untuk memindahkannya, atau geser titik di sudutnya untuk mengubah ukuran.</string>
+    <string name="layout_hint">Tekan Ubah tata letak, lalu geser kontrol untuk memindahkannya, atau geser titik di sudutnya untuk mengubah ukuran.</string>
     <string name="edit_hint">Geser kontrol untuk memindahkannya. Geser titik di sudutnya untuk mengubah ukuran. Tekan Pengaturan untuk opsi lain.</string>
     <string name="log_button">Log</string>
+    <string name="indicator_wifi">Wi-Fi · %1$s:%2$s (%3$s)</string>
+    <string name="indicator_bt">Bluetooth · %1$s</string>
+    <string name="indicator_bt_none">Bluetooth · belum ada perangkat dipilih</string>
+    <string name="indicator_test">Koneksi uji (tidak ada yang dikirim keluar)</string>
+    <string name="settings_view_hint">Ini pengaturan saat ini. Tekan Ubah untuk mengubahnya.</string>
+    <string name="edit_layout">Ubah tata letak</string>
 </resources>
