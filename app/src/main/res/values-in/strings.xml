@@ -14,6 +14,15 @@
     <string name="action_left">Kiri</string>
     <string name="action_right">Kanan</string>
     <string name="action_button">Tombol %1$d</string>
-    <string name="log_title">Karakter terkirim (koneksi uji)</string>
-    <string name="log_empty">Belum ada yang terkirim. Tekan Sambung, lalu tahan sebuah tombol.</string>
+    <string name="log_title">Karakter terkirim</string>
+    <string name="log_empty">Belum ada yang terkirim. Sambungkan, lalu pakai kontrolnya.</string>
+    <string name="cancel">Batal</string>
+    <string name="dialog_connect_title">Sambung ke mobil</string>
+    <string name="connection_wifi">Wi-Fi</string>
+    <string name="connection_test">Uji (tanpa mobil)</string>
+    <string name="field_host">Alamat IP</string>
+    <string name="field_port">Port</string>
+    <string name="protocol_tcp">TCP</string>
+    <string name="protocol_udp">UDP</string>
+    <string name="hint_wifi">Sambungkan dulu HP ke Wi-Fi milik ESP di pengaturan HP. ESP dalam mode access point biasanya 192.168.4.1.</string>
 </resources>

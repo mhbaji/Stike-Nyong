@@ -23,6 +23,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -38,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import android.net.ConnectivityManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
@@ -46,6 +48,8 @@ import com.mhbaji.stikenyong.core.protocol.Action
 import com.mhbaji.stikenyong.core.protocol.AxisMapping
 import com.mhbaji.stikenyong.core.protocol.SendMode
 import com.mhbaji.stikenyong.core.transport.ConnectionStatus
+import com.mhbaji.stikenyong.features.connection.ConnectionDialog
+import com.mhbaji.stikenyong.features.connection.ConnectionForm
 
 /**
  * Main control screen. Left: steering. Right: gas (up) and brake (down).
@@ -54,17 +58,30 @@ import com.mhbaji.stikenyong.core.transport.ConnectionStatus
 @Composable
 fun HomeScreen() {
     val scope = rememberCoroutineScope()
-    val session = remember { ControlSession(scope) }
-    val status by session.transport.status.collectAsState()
-    val log by session.transport.log.collectAsState()
+    val context = LocalContext.current
+    val session = remember {
+        ControlSession(scope, context.getSystemService(ConnectivityManager::class.java))
+    }
+    val form = remember { ConnectionForm() }
+    var showDialog by remember { mutableStateOf(false) }
+    val status by session.status.collectAsState()
+    val log by session.log.lines.collectAsState()
     val state by session.state.collectAsState()
     var mode by remember { mutableStateOf(SendMode.ON_PRESS) }
     var steeringAxis by remember { mutableFloatStateOf(0f) }
     var throttleAxis by remember { mutableFloatStateOf(0f) }
-    val connected = status == ConnectionStatus.CONNECTED
+    val busy = status == ConnectionStatus.CONNECTED || status == ConnectionStatus.CONNECTING
+
+    // Whenever the link is not connected, the joysticks go back to the centre.
+    LaunchedEffect(status) {
+        if (status != ConnectionStatus.CONNECTED) {
+            steeringAxis = 0f
+            throttleAxis = 0f
+        }
+    }
 
     // Safety: leaving the app releases everything and sends the neutral characters.
-    val lifecycleOwner = LocalContext.current as? LifecycleOwner
+    val lifecycleOwner = context as? LifecycleOwner
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE) {
@@ -75,6 +92,17 @@ fun HomeScreen() {
         }
         lifecycleOwner?.lifecycle?.addObserver(observer)
         onDispose { lifecycleOwner?.lifecycle?.removeObserver(observer) }
+    }
+
+    if (showDialog) {
+        ConnectionDialog(
+            form = form,
+            onConnect = {
+                form.toConfig()?.let { session.connect(it) }
+                showDialog = false
+            },
+            onDismiss = { showDialog = false },
+        )
     }
 
     Surface(modifier = Modifier.fillMaxSize()) {
@@ -90,16 +118,8 @@ fun HomeScreen() {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 StatusIndicator(status)
-                Button(onClick = {
-                    if (connected) {
-                        steeringAxis = 0f
-                        throttleAxis = 0f
-                        session.disconnect()
-                    } else {
-                        session.connect()
-                    }
-                }) {
-                    Text(stringResource(if (connected) R.string.disconnect else R.string.connect))
+                Button(onClick = { if (busy) session.disconnect() else showDialog = true }) {
+                    Text(stringResource(if (busy) R.string.disconnect else R.string.connect))
                 }
                 FilterChip(
                     selected = mode == SendMode.STREAM,

@@ -14,6 +14,15 @@
     <string name="action_left">Left</string>
     <string name="action_right">Right</string>
     <string name="action_button">Button %1$d</string>
-    <string name="log_title">Sent characters (test connection)</string>
-    <string name="log_empty">Nothing sent yet. Tap Connect, then hold a button.</string>
+    <string name="log_title">Sent characters</string>
+    <string name="log_empty">Nothing sent yet. Connect, then use the controls.</string>
+    <string name="cancel">Cancel</string>
+    <string name="dialog_connect_title">Connect to car</string>
+    <string name="connection_wifi">Wi-Fi</string>
+    <string name="connection_test">Test (no car)</string>
+    <string name="field_host">IP address</string>
+    <string name="field_port">Port</string>
+    <string name="protocol_tcp">TCP</string>
+    <string name="protocol_udp">UDP</string>
+    <string name="hint_wifi">First join the ESP\'s Wi-Fi in your phone settings. An ESP in access-point mode is usually 192.168.4.1.</string>
 </resources>

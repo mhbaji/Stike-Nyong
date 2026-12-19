@@ -1,36 +1,75 @@
 package com.mhbaji.stikenyong.features.control
 
+import android.net.ConnectivityManager
 import com.mhbaji.stikenyong.core.protocol.Action
 import com.mhbaji.stikenyong.core.protocol.CommandSender
 import com.mhbaji.stikenyong.core.protocol.ControlState
 import com.mhbaji.stikenyong.core.protocol.SendMode
 import com.mhbaji.stikenyong.core.protocol.Steering
 import com.mhbaji.stikenyong.core.protocol.Throttle
+import com.mhbaji.stikenyong.core.transport.ConnectionConfig
+import com.mhbaji.stikenyong.core.transport.ConnectionStatus
+import com.mhbaji.stikenyong.core.transport.LoggingTransport
 import com.mhbaji.stikenyong.core.transport.MockTransport
+import com.mhbaji.stikenyong.core.transport.SendLog
+import com.mhbaji.stikenyong.core.transport.Transport
+import com.mhbaji.stikenyong.core.transport.WifiTransport
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
-/** Holds the current controls and feeds them to the sender. Phase 1 uses a mock car. */
-class ControlSession(scope: CoroutineScope) {
+/** Holds the current controls and the connection, and feeds the controls to the sender. */
+class ControlSession(
+    private val scope: CoroutineScope,
+    private val connectivityManager: ConnectivityManager? = null,
+) {
+    val log = SendLog()
 
-    val transport = MockTransport()
-    private val sender = CommandSender(scope, transport)
+    private val sender = CommandSender(scope)
+
+    private val _status = MutableStateFlow(ConnectionStatus.DISCONNECTED)
+    val status: StateFlow<ConnectionStatus> = _status.asStateFlow()
 
     private val _state = MutableStateFlow(ControlState())
     val state: StateFlow<ControlState> = _state.asStateFlow()
 
-    fun connect() {
-        transport.connect()
-        sender.start()
+    private var transport: Transport? = null
+    private var statusJob: Job? = null
+
+    fun connect(config: ConnectionConfig) {
+        statusJob?.cancel()
+        transport?.disconnect()
+        log.clear()
+
+        val inner: Transport = when (config) {
+            ConnectionConfig.Mock -> MockTransport()
+            is ConnectionConfig.Wifi -> WifiTransport(scope, config, connectivityManager)
+        }
+        val link = LoggingTransport(inner, log)
+        transport = link
+        sender.transport = link
+
+        statusJob = scope.launch {
+            link.status.collect { status ->
+                _status.value = status
+                when (status) {
+                    ConnectionStatus.CONNECTED -> sender.start()
+                    ConnectionStatus.DISCONNECTED, ConnectionStatus.FAILED -> linkLost()
+                    ConnectionStatus.CONNECTING -> Unit
+                }
+            }
+        }
+        link.connect()
     }
 
+    /** Sends the neutral characters, then closes the connection. */
     fun disconnect() {
         sender.releaseAll()
         sender.stop()
-        transport.disconnect()
-        _state.value = ControlState()
+        transport?.disconnect()
     }
 
     /** Let go of everything and send the neutral characters (used when the app leaves the screen). */
@@ -49,6 +88,12 @@ class ControlSession(scope: CoroutineScope) {
 
     fun setButton(button: Action, pressed: Boolean) = change {
         it.copy(pressedButtons = if (pressed) it.pressedButtons + button else it.pressedButtons - button)
+    }
+
+    /** The link is gone (closed or failed): stop streaming and forget the controls. */
+    private fun linkLost() {
+        sender.stop()
+        _state.value = ControlState()
     }
 
     private fun change(transform: (ControlState) -> ControlState) {

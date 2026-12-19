@@ -47,3 +47,13 @@ The app sends both neutral characters (`S`, `C`) when the user releases a contro
 or leaves the app. It cannot guarantee delivery on a dead link, so your firmware should stop the motors when:
 - in Stream mode, no character arrives for about 500 ms, and
 - the connection drops.
+
+## Wi-Fi notes
+
+- The phone must already be joined to the ESP's Wi-Fi (or the same router) before tapping Connect.
+- When the Wi-Fi network has no internet (typical for an ESP access point), the app still sends over that
+  Wi-Fi network instead of mobile data.
+- TCP: the ESP is the server; the app connects, writes bytes, and never reads. UDP: one datagram per write.
+- There is no automatic reconnect. After a failure the app shows "Connection failed"; the user taps Connect again.
+- Test without hardware: `python docs/tools/receiver.py` (TCP) or `python docs/tools/receiver.py --udp` on a
+  computer on the same Wi-Fi, then use that computer's IP in the app.

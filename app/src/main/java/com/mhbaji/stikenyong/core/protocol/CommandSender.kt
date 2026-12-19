@@ -13,8 +13,11 @@ import kotlinx.coroutines.launch
  */
 class CommandSender(
     private val scope: CoroutineScope,
-    private val transport: Transport,
+    transport: Transport? = null,
 ) {
+    /** The link to the car. Nothing is sent while this is null. */
+    var transport: Transport? = transport
+
     var map: CommandMap = CommandMap()
 
     var terminator: Terminator = Terminator.NONE
@@ -77,7 +80,7 @@ class CommandSender(
     private fun send(actions: List<Action>) {
         if (actions.isEmpty()) return
         val text = actions.joinToString(separator = "") { map[it].toString() + terminator.text }
-        transport.send(text.toByteArray(Charsets.US_ASCII))
+        transport?.send(text.toByteArray(Charsets.US_ASCII))
     }
 
     companion object {
