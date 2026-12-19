@@ -1,0 +1,258 @@
+package com.mhbaji.stikenyong.features.editor
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.mhbaji.stikenyong.R
+import com.mhbaji.stikenyong.core.protocol.Action
+import com.mhbaji.stikenyong.core.protocol.SendMode
+import com.mhbaji.stikenyong.core.protocol.Terminator
+import com.mhbaji.stikenyong.data.profiles.Profile
+import com.mhbaji.stikenyong.features.connection.ConnectionEditor
+import kotlin.math.roundToInt
+
+/**
+ * Settings for the profile being edited. Every change goes to [onChange] as a new draft;
+ * nothing is saved until the user taps Save on the main screen.
+ */
+@Composable
+fun SettingsDialog(
+    draft: Profile,
+    onChange: (Profile) -> Unit,
+    onClose: () -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxSize().padding(12.dp),
+            shape = RoundedCornerShape(24.dp),
+            tonalElevation = 6.dp,
+        ) {
+            Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Button(onClick = onClose) { Text(stringResource(R.string.done)) }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(top = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    SectionTitle(R.string.section_profile)
+                    OutlinedTextField(
+                        value = draft.name,
+                        onValueChange = { onChange(draft.copy(name = it.take(Profile.MAX_NAME_LENGTH))) },
+                        label = { Text(stringResource(R.string.setting_profile_name)) },
+                        singleLine = true,
+                        isError = draft.name.isBlank(),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+
+                    SectionTitle(R.string.section_connection)
+                    ConnectionEditor(
+                        settings = draft.connection,
+                        onChange = { onChange(draft.copy(connection = it)) },
+                    )
+
+                    SectionTitle(R.string.section_sending)
+                    SendingSection(draft, onChange)
+
+                    SectionTitle(R.string.section_characters)
+                    CharactersSection(draft, onChange)
+
+                    SectionTitle(R.string.section_buttons)
+                    ButtonsSection(draft, onChange)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(textRes: Int) {
+    Text(
+        text = stringResource(textRes),
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 8.dp),
+    )
+}
+
+@Composable
+private fun SendingSection(draft: Profile, onChange: (Profile) -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.setting_send_mode))
+        FilterChip(
+            selected = draft.sendMode == SendMode.STREAM,
+            onClick = { onChange(draft.copy(sendMode = SendMode.STREAM)) },
+            label = { Text(stringResource(R.string.mode_stream)) },
+        )
+        FilterChip(
+            selected = draft.sendMode == SendMode.ON_PRESS,
+            onClick = { onChange(draft.copy(sendMode = SendMode.ON_PRESS)) },
+            label = { Text(stringResource(R.string.mode_on_press)) },
+        )
+    }
+
+    Text(stringResource(R.string.setting_interval, draft.streamIntervalMs.toInt()))
+    Slider(
+        value = draft.streamIntervalMs.toFloat(),
+        onValueChange = {
+            val rounded = ((it / 10f).roundToInt() * 10).toLong()
+            onChange(draft.copy(streamIntervalMs = rounded.coerceIn(Profile.MIN_INTERVAL_MS, Profile.MAX_INTERVAL_MS)))
+        },
+        valueRange = Profile.MIN_INTERVAL_MS.toFloat()..Profile.MAX_INTERVAL_MS.toFloat(),
+    )
+
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.setting_terminator))
+        Terminator.entries.forEach { terminator ->
+            FilterChip(
+                selected = draft.terminator == terminator,
+                onClick = { onChange(draft.copy(terminator = terminator)) },
+                label = {
+                    Text(
+                        stringResource(
+                            when (terminator) {
+                                Terminator.NONE -> R.string.terminator_none
+                                Terminator.LF -> R.string.terminator_lf
+                                Terminator.CRLF -> R.string.terminator_crlf
+                            },
+                        ),
+                    )
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun CharactersSection(draft: Profile, onChange: (Profile) -> Unit) {
+    val problems = draft.commands.conflicts().values.flatten().toSet() + draft.commands.invalidActions().toSet()
+
+    Action.entries.filterNot { it.isButton }.forEach { action ->
+        CharRow(
+            label = stringResource(actionLabelRes(action)),
+            char = draft.commands[action],
+            isError = action in problems,
+            onChange = { onChange(draft.copy(commands = draft.commands.with(action, it))) },
+        )
+    }
+    if (!draft.commands.isValid) {
+        Text(
+            text = stringResource(R.string.chars_invalid),
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@Composable
+private fun ButtonsSection(draft: Profile, onChange: (Profile) -> Unit) {
+    val problems = draft.commands.conflicts().values.flatten().toSet() + draft.commands.invalidActions().toSet()
+    val buttons = Action.entries.filter { it.isButton }
+
+    buttons.forEachIndexed { index, action ->
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedTextField(
+                value = draft.buttonLabels.getOrElse(index) { "" },
+                onValueChange = { text ->
+                    val labels = draft.buttonLabels.toMutableList()
+                    while (labels.size <= index) labels.add("")
+                    labels[index] = text.take(Profile.MAX_BUTTON_LABEL_LENGTH)
+                    onChange(draft.copy(buttonLabels = labels))
+                },
+                label = { Text(stringResource(R.string.action_button, index + 1)) },
+                placeholder = { Text(stringResource(R.string.button_name_hint)) },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            CharField(
+                char = draft.commands[action],
+                isError = action in problems,
+                onChange = { onChange(draft.copy(commands = draft.commands.with(action, it))) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun CharRow(label: String, char: Char, isError: Boolean, onChange: (Char) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = label, modifier = Modifier.weight(1f))
+        CharField(char, isError, onChange)
+    }
+}
+
+/** One character. Typing a new character replaces the old one; clearing the box does nothing. */
+@Composable
+private fun CharField(char: Char, isError: Boolean, onChange: (Char) -> Unit) {
+    OutlinedTextField(
+        value = char.toString(),
+        onValueChange = { text -> text.lastOrNull()?.let(onChange) },
+        singleLine = true,
+        isError = isError,
+        textStyle = LocalTextStyle.current.copy(textAlign = TextAlign.Center),
+        modifier = Modifier.width(76.dp),
+    )
+}
+
+private fun actionLabelRes(action: Action): Int = when (action) {
+    Action.GAS -> R.string.action_gas
+    Action.BRAKE -> R.string.action_brake
+    Action.THROTTLE_NEUTRAL -> R.string.action_throttle_neutral
+    Action.LEFT -> R.string.action_left
+    Action.RIGHT -> R.string.action_right
+    Action.STEER_NEUTRAL -> R.string.action_steer_neutral
+    Action.BUTTON_1, Action.BUTTON_2, Action.BUTTON_3 -> R.string.action_button
+}

@@ -5,7 +5,6 @@ import android.net.ConnectivityManager
 import com.mhbaji.stikenyong.core.protocol.Action
 import com.mhbaji.stikenyong.core.protocol.CommandSender
 import com.mhbaji.stikenyong.core.protocol.ControlState
-import com.mhbaji.stikenyong.core.protocol.SendMode
 import com.mhbaji.stikenyong.core.protocol.Steering
 import com.mhbaji.stikenyong.core.protocol.Throttle
 import com.mhbaji.stikenyong.core.transport.BluetoothTransport
@@ -16,6 +15,7 @@ import com.mhbaji.stikenyong.core.transport.MockTransport
 import com.mhbaji.stikenyong.core.transport.SendLog
 import com.mhbaji.stikenyong.core.transport.Transport
 import com.mhbaji.stikenyong.core.transport.WifiTransport
+import com.mhbaji.stikenyong.data.profiles.Profile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -82,8 +82,12 @@ class ControlSession(
         sender.releaseAll()
     }
 
-    fun setMode(mode: SendMode) {
-        sender.mode = mode
+    /** Use this profile's characters, terminator, send mode and interval. Takes effect immediately. */
+    fun applyProfile(profile: Profile) {
+        sender.map = profile.commands
+        sender.terminator = profile.terminator
+        sender.intervalMs = profile.streamIntervalMs
+        sender.mode = profile.sendMode
     }
 
     fun setThrottle(throttle: Throttle) = change { it.copy(throttle = throttle) }

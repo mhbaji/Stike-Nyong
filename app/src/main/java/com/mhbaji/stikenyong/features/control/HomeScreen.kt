@@ -1,10 +1,14 @@
 package com.mhbaji.stikenyong.features.control
 
+import android.bluetooth.BluetoothManager
+import android.net.ConnectivityManager
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,11 +20,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -39,27 +46,35 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import android.bluetooth.BluetoothManager
-import android.net.ConnectivityManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import com.mhbaji.stikenyong.R
 import com.mhbaji.stikenyong.core.protocol.Action
 import com.mhbaji.stikenyong.core.protocol.AxisMapping
-import com.mhbaji.stikenyong.core.protocol.SendMode
 import com.mhbaji.stikenyong.core.transport.ConnectionStatus
-import com.mhbaji.stikenyong.features.connection.ConnectionDialog
-import com.mhbaji.stikenyong.features.connection.ConnectionForm
+import com.mhbaji.stikenyong.data.profiles.FileProfileStore
+import com.mhbaji.stikenyong.data.profiles.ProfileRepository
+import com.mhbaji.stikenyong.features.editor.DiscardChangesDialog
+import com.mhbaji.stikenyong.features.editor.ProfilePickerDialog
+import com.mhbaji.stikenyong.features.editor.SettingsDialog
 
 /**
  * Main control screen. Left: steering. Right: gas (up) and brake (down).
- * Middle: three custom buttons and, for now, a log of what is sent to the test connection.
+ * Middle: three custom buttons and, for now, a log of what is sent.
+ *
+ * Settings only change through Edit, then Save (or Cancel to throw the changes away).
+ * While editing, the controls are locked and send nothing.
  */
 @Composable
 fun HomeScreen() {
-    val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val repository = remember { ProfileRepository(FileProfileStore(context.filesDir)) }
+    val profiles by repository.state.collectAsState()
+    val active = profiles.active
+
     val session = remember {
         ControlSession(
             scope = scope,
@@ -67,15 +82,26 @@ fun HomeScreen() {
             bluetoothAdapter = context.getSystemService(BluetoothManager::class.java)?.adapter,
         )
     }
-    val form = remember { ConnectionForm() }
-    var showDialog by remember { mutableStateOf(false) }
     val status by session.status.collectAsState()
     val log by session.log.lines.collectAsState()
     val state by session.state.collectAsState()
-    var mode by remember { mutableStateOf(SendMode.ON_PRESS) }
+
     var steeringAxis by remember { mutableFloatStateOf(0f) }
     var throttleAxis by remember { mutableFloatStateOf(0f) }
+
+    var editing by remember { mutableStateOf(false) }
+    var draft by remember { mutableStateOf(active) }
+    var showSettings by remember { mutableStateOf(false) }
+    var showProfiles by remember { mutableStateOf(false) }
+    var confirmDiscard by remember { mutableStateOf(false) }
+    var showConnectionNotice by remember { mutableStateOf(false) }
+
     val busy = status == ConnectionStatus.CONNECTED || status == ConnectionStatus.CONNECTING
+    val shown = if (editing) draft else active
+    val canSave = draft.commands.isValid && draft.name.isNotBlank()
+
+    // The saved profile decides what is sent: characters, terminator, mode and interval.
+    LaunchedEffect(active) { session.applyProfile(active) }
 
     // Whenever the link is not connected, the joysticks go back to the centre.
     LaunchedEffect(status) {
@@ -99,14 +125,82 @@ fun HomeScreen() {
         onDispose { lifecycleOwner?.lifecycle?.removeObserver(observer) }
     }
 
-    if (showDialog) {
-        ConnectionDialog(
-            form = form,
-            onConnect = {
-                form.toConfig()?.let { session.connect(it) }
-                showDialog = false
+    fun startEdit() {
+        steeringAxis = 0f
+        throttleAxis = 0f
+        session.releaseControls()
+        draft = active
+        editing = true
+        showSettings = true
+    }
+
+    fun finishEdit() {
+        editing = false
+        showSettings = false
+        confirmDiscard = false
+    }
+
+    fun saveEdit() {
+        if (canSave && repository.update(draft)) finishEdit()
+    }
+
+    fun cancelEdit() {
+        if (draft == active) finishEdit() else confirmDiscard = true
+    }
+
+    BackHandler(enabled = editing) { cancelEdit() }
+
+    if (showSettings && editing) {
+        SettingsDialog(
+            draft = draft,
+            onChange = { draft = it },
+            onClose = { showSettings = false },
+        )
+    }
+
+    if (confirmDiscard) {
+        DiscardChangesDialog(
+            onDiscard = ::finishEdit,
+            onKeepEditing = { confirmDiscard = false },
+        )
+    }
+
+    if (showProfiles && !editing) {
+        ProfilePickerDialog(
+            profiles = profiles.profiles,
+            activeId = profiles.activeId,
+            onSelect = {
+                if (busy) session.disconnect()
+                repository.select(it)
+                showProfiles = false
             },
-            onDismiss = { showDialog = false },
+            onNew = {
+                if (busy) session.disconnect()
+                repository.create()
+                showProfiles = false
+            },
+            onDuplicate = {
+                if (busy) session.disconnect()
+                repository.duplicate(profiles.activeId)
+                showProfiles = false
+            },
+            onDelete = {
+                if (busy) session.disconnect()
+                repository.delete(profiles.activeId)
+                showProfiles = false
+            },
+            onDismiss = { showProfiles = false },
+        )
+    }
+
+    if (showConnectionNotice) {
+        AlertDialog(
+            onDismissRequest = { showConnectionNotice = false },
+            title = { Text(stringResource(R.string.connection_incomplete_title)) },
+            text = { Text(stringResource(R.string.connection_incomplete_message)) },
+            confirmButton = {
+                TextButton(onClick = { showConnectionNotice = false }) { Text(stringResource(R.string.done)) }
+            },
         )
     }
 
@@ -119,23 +213,38 @@ fun HomeScreen() {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 StatusIndicator(status)
-                Button(onClick = { if (busy) session.disconnect() else showDialog = true }) {
+                Button(
+                    enabled = !editing,
+                    onClick = {
+                        if (busy) {
+                            session.disconnect()
+                        } else {
+                            val config = active.connection.toConfig()
+                            if (config == null) showConnectionNotice = true else session.connect(config)
+                        }
+                    },
+                ) {
                     Text(stringResource(if (busy) R.string.disconnect else R.string.connect))
                 }
-                FilterChip(
-                    selected = mode == SendMode.STREAM,
-                    onClick = { mode = SendMode.STREAM; session.setMode(mode) },
-                    label = { Text(stringResource(R.string.mode_stream)) },
-                )
-                FilterChip(
-                    selected = mode == SendMode.ON_PRESS,
-                    onClick = { mode = SendMode.ON_PRESS; session.setMode(mode) },
-                    label = { Text(stringResource(R.string.mode_on_press)) },
-                )
+
+                Spacer(Modifier.weight(1f))
+
+                if (editing) {
+                    TextButton(onClick = { showSettings = true }) { Text(stringResource(R.string.settings)) }
+                    TextButton(onClick = ::cancelEdit) { Text(stringResource(R.string.cancel)) }
+                    Button(onClick = ::saveEdit, enabled = canSave) { Text(stringResource(R.string.save)) }
+                } else {
+                    AssistChip(
+                        onClick = { showProfiles = true },
+                        label = { Text(active.name) },
+                    )
+                    OutlinedButton(onClick = ::startEdit) { Text(stringResource(R.string.edit)) }
+                }
             }
 
             Row(
@@ -154,6 +263,7 @@ fun HomeScreen() {
                         },
                         startLabel = stringResource(R.string.action_left),
                         endLabel = stringResource(R.string.action_right),
+                        enabled = !editing,
                         modifier = Modifier.fillMaxWidth().height(112.dp),
                     )
                 }
@@ -165,11 +275,14 @@ fun HomeScreen() {
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for ((index, action) in listOf(Action.BUTTON_1, Action.BUTTON_2, Action.BUTTON_3).withIndex()) {
+                        val buttons = listOf(Action.BUTTON_1, Action.BUTTON_2, Action.BUTTON_3)
+                        for ((index, action) in buttons.withIndex()) {
+                            val custom = shown.buttonLabels.getOrNull(index).orEmpty()
                             HoldButton(
-                                label = stringResource(R.string.action_button, index + 1),
+                                label = custom.ifBlank { stringResource(R.string.action_button, index + 1) },
                                 pressed = action in state.pressedButtons,
                                 onChange = { session.setButton(action, it) },
+                                enabled = !editing,
                             )
                         }
                     }
@@ -198,6 +311,7 @@ fun HomeScreen() {
                         },
                         startLabel = stringResource(R.string.action_gas),
                         endLabel = stringResource(R.string.action_brake),
+                        enabled = !editing,
                         modifier = Modifier.fillMaxHeight().width(112.dp),
                     )
                 }

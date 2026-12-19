@@ -175,7 +175,7 @@ Estimasi untuk 1 pengembang, bekerja paruh waktu–penuh; angka kasar dan akan d
 | **2. Kontrol inti** | Joystick kiri/kanan dengan spring-back, 3 tombol, multi-touch | Dua jempol bekerja bersamaan tanpa saling ganggu | 4–5 hari |
 | **3. Koneksi Wi-Fi** | `WifiTransport` (TCP/UDP), indikator status, reconnect, kirim netral saat putus | Terkirim ke ESP (diuji dengan ESP milik pengembang atau penerima TCP di PC) | 3–4 hari |
 | **4. Koneksi Bluetooth** | `BtClassicTransport` (HC-05/HC-06/ESP32) + izin runtime Android 12+; BLE sebagai tambahan | Terkirim lewat Bluetooth | 4–6 hari |
-| **5. Mode kirim** | Stream (interval diatur) dan On-press; ukur latensi | Kedua mode bekerja, latensi < 100 ms | 2–3 hari |
+| **5. Mode kirim** | Stream dan On-press sudah ada sejak Fase 1; interval, terminator, dan pemilihan mode dipindah ke pengaturan profil (digabung ke Fase 6). Sisa: ukur latensi di perangkat nyata | Mode dan interval diatur lewat Edit → Pengaturan; latensi < 100 ms | 1 hari |
 | **6. Pengaturan, profil & mode Edit** | Model JSON, profil (buat/pilih/duplikat/ganti nama/hapus), panel pengaturan, Edit/Save/Cancel, validasi karakter ganda | Perubahan hanya tersimpan setelah Save; tiap profil terpisah | 5–7 hari |
 | **7. Kustomisasi tampilan** | Tema gelap/terang, background (warna/gambar), drag & resize kontrol, posisi proporsional, pemilih bahasa | Layout dan bahasa bertahan setelah aplikasi ditutup | 5–6 hari |
 | **8. Uji & poles** | Uji di beberapa ukuran layar, uji lapangan, penanganan galat, ikon & nama aplikasi, APK rilis | APK siap pakai + checklist uji lulus | 4–5 hari |

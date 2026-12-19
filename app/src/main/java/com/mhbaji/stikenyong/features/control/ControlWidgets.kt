@@ -27,6 +27,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -51,6 +52,7 @@ fun AxisJoystick(
     startLabel: String,
     endLabel: String,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val vertical = orientation == JoystickOrientation.VERTICAL
     var dragging by remember { mutableStateOf(false) }
@@ -70,7 +72,8 @@ fun AxisJoystick(
     val knobColor = if (dragging) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
 
     Box(
-        modifier = modifier.pointerInput(vertical) {
+        modifier = modifier.alpha(if (enabled) 1f else 0.4f).pointerInput(vertical, enabled) {
+            if (!enabled) return@pointerInput
             awaitEachGesture {
                 val knobRadius = KnobRadius.toPx()
                 val extent = (if (vertical) size.height else size.width).toFloat()
@@ -148,15 +151,18 @@ fun HoldButton(
     pressed: Boolean,
     onChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val latestOnChange by rememberUpdatedState(onChange)
     val color = if (pressed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer
     Box(
         modifier = modifier
             .size(width = 96.dp, height = 56.dp)
+            .alpha(if (enabled) 1f else 0.4f)
             .clip(RoundedCornerShape(16.dp))
             .background(color)
-            .pointerInput(Unit) {
+            .pointerInput(enabled) {
+                if (!enabled) return@pointerInput
                 detectTapGestures(onPress = {
                     latestOnChange(true)
                     tryAwaitRelease()
