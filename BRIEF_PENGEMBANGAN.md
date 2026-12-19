@@ -4,7 +4,7 @@
 > Folder ini (`Remote Control Mainan Mobil`) adalah **penyimpanan utama** seluruh pengembangan: kode aplikasi, firmware Arduino, dan dokumentasi.
 > **Cakupan saat ini: hanya aplikasi Android.** Firmware ESP/Arduino bukan bagian pekerjaan ini; setiap pengembang ESP membuatnya sendiri mengikuti spesifikasi protokol di `docs/`. Pengembangan firmware (contoh) baru dipertimbangkan setelah aplikasi selesai.
 
-- Versi dokumen: 0.6 (platform diganti ke Kotlin native)
+- Versi dokumen: 0.7 (toolchain dinaikkan agar mendukung JDK 25)
 - Tanggal: 19 Desember 2026
 - Status: keputusan awal sudah dikonfirmasi (Bagian 11); firmware ESP ditunda dan diurus pihak lain; siap masuk Fase 0
 
@@ -62,7 +62,7 @@ Aplikasi berfungsi sebagai remote control virtual. Layar landscape dibagi dua: *
 - Dipilih pengguna; dijalankan dan diuji lewat **Android Studio**.
 - Akses Bluetooth (Classic dan BLE) dan izin runtime Android paling langsung dan stabil, tanpa paket pihak ketiga.
 - Compose cocok untuk UI kustom (joystick, drag & resize) dan multi-touch lewat `pointerInput`.
-- `minSdk 26` (Android 8.0), `targetSdk 35`. Id aplikasi: `com.mhbaji.stikenyong`.
+- `minSdk 26` (Android 8.0), `compileSdk`/`targetSdk 36`. Build: Gradle 9.6.0 + Android Gradle Plugin 9.5.3 (Kotlin bawaan AGP), sehingga bisa dijalankan dengan JDK 17 sampai 25. Id aplikasi: `com.mhbaji.stikenyong`.
 - Konsekuensi: aplikasi hanya Android. Untuk iPhone nanti perlu aplikasi terpisah (Swift) dengan jalur BLE; keputusan itu ditunda.
 - Penyimpanan: berkas JSON per profil atau DataStore; status UI: `ViewModel` + `StateFlow`.
 - Bahasa: resource string Android (`values/` = English default, `values-in/` = Indonesia); pemilihan bahasa per-aplikasi lewat `AppCompatDelegate.setApplicationLocales`.
