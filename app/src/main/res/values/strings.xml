@@ -2,5 +2,18 @@
 <resources>
     <string name="app_name">Stike Nyong</string>
     <string name="status_disconnected">Disconnected</string>
-    <string name="setup_ready">Project ready. Controls are coming next.</string>
+    <string name="status_connecting">Connecting</string>
+    <string name="status_connected">Connected</string>
+    <string name="status_failed">Connection failed</string>
+    <string name="connect">Connect</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="mode_stream">Stream</string>
+    <string name="mode_on_press">On press</string>
+    <string name="action_gas">Gas</string>
+    <string name="action_brake">Brake</string>
+    <string name="action_left">Left</string>
+    <string name="action_right">Right</string>
+    <string name="action_button">Button %1$d</string>
+    <string name="log_title">Sent characters (test connection)</string>
+    <string name="log_empty">Nothing sent yet. Tap Connect, then hold a button.</string>
 </resources>

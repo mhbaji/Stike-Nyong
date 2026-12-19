@@ -37,6 +37,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.core:core-ktx:1.15.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     // AppCompat gives per-app language switching (English / Indonesian)
     implementation("androidx.appcompat:appcompat:1.7.0")
     // Provides the Theme.Material3.* XML themes used by the manifest

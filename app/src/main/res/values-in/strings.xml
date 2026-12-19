@@ -2,5 +2,18 @@
 <resources>
     <string name="app_name">Stike Nyong</string>
     <string name="status_disconnected">Terputus</string>
-    <string name="setup_ready">Proyek siap. Kontrol menyusul.</string>
+    <string name="status_connecting">Menyambung</string>
+    <string name="status_connected">Terhubung</string>
+    <string name="status_failed">Koneksi gagal</string>
+    <string name="connect">Sambung</string>
+    <string name="disconnect">Putuskan</string>
+    <string name="mode_stream">Stream</string>
+    <string name="mode_on_press">Saat ditekan</string>
+    <string name="action_gas">Gas</string>
+    <string name="action_brake">Rem</string>
+    <string name="action_left">Kiri</string>
+    <string name="action_right">Kanan</string>
+    <string name="action_button">Tombol %1$d</string>
+    <string name="log_title">Karakter terkirim (koneksi uji)</string>
+    <string name="log_empty">Belum ada yang terkirim. Tekan Sambung, lalu tahan sebuah tombol.</string>
 </resources>
