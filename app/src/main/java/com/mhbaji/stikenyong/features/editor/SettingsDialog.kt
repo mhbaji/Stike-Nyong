@@ -2,6 +2,7 @@
 
 package com.mhbaji.stikenyong.features.editor
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -77,13 +78,23 @@ fun SettingsDialog(
     onEditLayout: () -> Unit,
     onClose: () -> Unit,
 ) {
-    Dialog(
-        onDismissRequest = onClose,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+    // Drawn over the main screen instead of in a separate window, so closing it can never leave a window behind.
+    BackHandler(onBack = onClose)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.5f))
+            .pointerInput(editing) { detectTapGestures { if (!editing) onClose() } }
+            .safeDrawingPadding(),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
         Surface(
-            modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight().padding(12.dp),
+            modifier = Modifier
+                .widthIn(max = 560.dp)
+                .fillMaxWidth()
+                .fillMaxHeight()
+                .padding(12.dp)
+                .pointerInput(Unit) { detectTapGestures { } },
             shape = RoundedCornerShape(24.dp),
             tonalElevation = 6.dp,
         ) {
@@ -159,7 +170,6 @@ fun SettingsDialog(
             }
         }
         }
-    }
 }
 
 @Composable

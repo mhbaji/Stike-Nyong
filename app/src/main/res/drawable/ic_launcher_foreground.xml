@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A joystick seen from above: a ring (the base) and a knob (the stick). Kept inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="5"
+        android:pathData="M54,54m-26,0a26,26 0,1 1,52 0a26,26 0,1 1,-52 0" />
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M54,54m-12,0a12,12 0,1 1,24 0a12,12 0,1 1,-24 0" />
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M54,32l4,-6h-8z" />
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M54,76l4,6h-8z" />
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M32,54l-6,4v-8z" />
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M76,54l6,4v-8z" />
+</vector>

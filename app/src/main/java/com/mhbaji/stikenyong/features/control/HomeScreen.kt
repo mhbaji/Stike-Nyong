@@ -205,28 +205,6 @@ fun HomeScreen() {
     BackHandler(enabled = editing) { cancelEdit() }
 
     StikeNyongTheme(darkTheme = shown.theme == ThemeMode.DARK) {
-        if (showSettings) {
-            SettingsDialog(
-                draft = shown,
-                onChange = { draft = it },
-                language = if (editing) draftLanguage else appLanguage,
-                onLanguageChange = { draftLanguage = it },
-                onPickImage = {
-                    imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                },
-                editing = editing,
-                canSave = canSave,
-                onEdit = ::startEdit,
-                onSave = ::saveEdit,
-                onCancel = ::cancelEdit,
-                onEditLayout = {
-                    showSettings = false
-                    layoutMode = true
-                },
-                onClose = { if (editing) cancelEdit() else showSettings = false },
-            )
-        }
-
         if (confirmDiscard) {
             DiscardChangesDialog(
                 onDiscard = ::finishEdit,
@@ -286,110 +264,134 @@ fun HomeScreen() {
             BackgroundKind.NONE -> MaterialTheme.colorScheme.onBackground
         }
 
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.background,
-            contentColor = contentColor,
-        ) {
-            BackgroundLayer(background, backgrounds)
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .safeDrawingPadding()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+        Box(Modifier.fillMaxSize()) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background,
+                contentColor = contentColor,
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                BackgroundLayer(background, backgrounds)
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .safeDrawingPadding()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    StatusIndicator(status, connectionSummary)
-                    Button(
-                        enabled = !editing,
-                        onClick = {
-                            if (busy) {
-                                session.disconnect()
-                            } else {
-                                val config = active.connection.toConfig()
-                                if (config == null) showConnectionNotice = true else session.connect(config)
-                            }
-                        },
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text(stringResource(if (busy) R.string.disconnect else R.string.connect))
+                        StatusIndicator(status, connectionSummary)
+                        Button(
+                            enabled = !editing,
+                            onClick = {
+                                if (busy) {
+                                    session.disconnect()
+                                } else {
+                                    val config = active.connection.toConfig()
+                                    if (config == null) showConnectionNotice = true else session.connect(config)
+                                }
+                            },
+                        ) {
+                            Text(stringResource(if (busy) R.string.disconnect else R.string.connect))
+                        }
+
+                        Spacer(Modifier.weight(1f))
+
+                        if (editing) {
+                            TextButton(onClick = ::cancelEdit) { Text(stringResource(R.string.cancel)) }
+                            Button(onClick = ::saveEdit, enabled = canSave) { Text(stringResource(R.string.save)) }
+                        } else {
+                            TextButton(onClick = { showLog = true }) { Text(stringResource(R.string.log_button)) }
+                            AssistChip(
+                                onClick = { showProfiles = true },
+                                label = { Text(active.name) },
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                layoutMode = false
+                                showSettings = true
+                            },
+                        ) { Text(stringResource(R.string.settings)) }
                     }
 
-                    Spacer(Modifier.weight(1f))
-
-                    if (editing) {
-                        TextButton(onClick = ::cancelEdit) { Text(stringResource(R.string.cancel)) }
-                        Button(onClick = ::saveEdit, enabled = canSave) { Text(stringResource(R.string.save)) }
-                    } else {
-                        TextButton(onClick = { showLog = true }) { Text(stringResource(R.string.log_button)) }
-                        AssistChip(
-                            onClick = { showProfiles = true },
-                            label = { Text(active.name) },
-                        )
+                    if (editing && layoutMode) {
+                        Text(stringResource(R.string.edit_hint), style = MaterialTheme.typography.bodySmall)
                     }
-                    OutlinedButton(
-                        onClick = {
-                            layoutMode = false
-                            showSettings = true
+
+                    ControlArea(
+                        layout = shown.layout,
+                        editing = editing && layoutMode,
+                        onLayoutChange = { change -> draft = draft.copy(layout = change(draft.layout)) },
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        steering = {
+                            AxisJoystick(
+                                orientation = JoystickOrientation.HORIZONTAL,
+                                value = steeringAxis,
+                                onValueChange = {
+                                    steeringAxis = it
+                                    session.setSteering(AxisMapping.steering(it))
+                                },
+                                startLabel = stringResource(R.string.action_left),
+                                endLabel = stringResource(R.string.action_right),
+                                enabled = !editing,
+                                modifier = Modifier.fillMaxSize(),
+                            )
                         },
-                    ) { Text(stringResource(R.string.settings)) }
+                        throttle = {
+                            AxisJoystick(
+                                orientation = JoystickOrientation.VERTICAL,
+                                value = throttleAxis,
+                                onValueChange = {
+                                    throttleAxis = it
+                                    session.setThrottle(AxisMapping.throttle(it))
+                                },
+                                startLabel = stringResource(R.string.action_gas),
+                                endLabel = stringResource(R.string.action_brake),
+                                enabled = !editing,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        },
+                        button = { index ->
+                            val action = listOf(Action.BUTTON_1, Action.BUTTON_2, Action.BUTTON_3)[index]
+                            val custom = shown.buttonLabels.getOrNull(index).orEmpty()
+                            HoldButton(
+                                label = custom.ifBlank { stringResource(R.string.action_button, index + 1) },
+                                pressed = action in state.pressedButtons,
+                                onChange = { session.setButton(action, it) },
+                                enabled = !editing,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        },
+                    )
                 }
-
-                if (editing && layoutMode) {
-                    Text(stringResource(R.string.edit_hint), style = MaterialTheme.typography.bodySmall)
-                }
-
-                ControlArea(
-                    layout = shown.layout,
-                    editing = editing && layoutMode,
-                    onLayoutChange = { change -> draft = draft.copy(layout = change(draft.layout)) },
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    steering = {
-                        AxisJoystick(
-                            orientation = JoystickOrientation.HORIZONTAL,
-                            value = steeringAxis,
-                            onValueChange = {
-                                steeringAxis = it
-                                session.setSteering(AxisMapping.steering(it))
-                            },
-                            startLabel = stringResource(R.string.action_left),
-                            endLabel = stringResource(R.string.action_right),
-                            enabled = !editing,
-                            modifier = Modifier.fillMaxSize(),
-                        )
+            }
+            if (showSettings) {
+                SettingsDialog(
+                    draft = shown,
+                    onChange = { draft = it },
+                    language = if (editing) draftLanguage else appLanguage,
+                    onLanguageChange = { draftLanguage = it },
+                    onPickImage = {
+                        imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     },
-                    throttle = {
-                        AxisJoystick(
-                            orientation = JoystickOrientation.VERTICAL,
-                            value = throttleAxis,
-                            onValueChange = {
-                                throttleAxis = it
-                                session.setThrottle(AxisMapping.throttle(it))
-                            },
-                            startLabel = stringResource(R.string.action_gas),
-                            endLabel = stringResource(R.string.action_brake),
-                            enabled = !editing,
-                            modifier = Modifier.fillMaxSize(),
-                        )
+                    editing = editing,
+                    canSave = canSave,
+                    onEdit = ::startEdit,
+                    onSave = ::saveEdit,
+                    onCancel = ::cancelEdit,
+                    onEditLayout = {
+                        showSettings = false
+                        layoutMode = true
                     },
-                    button = { index ->
-                        val action = listOf(Action.BUTTON_1, Action.BUTTON_2, Action.BUTTON_3)[index]
-                        val custom = shown.buttonLabels.getOrNull(index).orEmpty()
-                        HoldButton(
-                            label = custom.ifBlank { stringResource(R.string.action_button, index + 1) },
-                            pressed = action in state.pressedButtons,
-                            onChange = { session.setButton(action, it) },
-                            enabled = !editing,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    },
+                    onClose = { if (editing) cancelEdit() else showSettings = false },
                 )
             }
+
         }
     }
 }
