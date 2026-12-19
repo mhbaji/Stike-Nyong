@@ -218,7 +218,8 @@ Catatan: Bluetooth Classic hanya ada di ESP32 klasik (bukan varian S3/C3/C6, yan
 8. Profil **dipisah tanpa kunci/PIN**.
 9. **Tidak ada ekspor/impor profil**.
 10. **Platform: Kotlin native + Jetpack Compose**, dijalankan di Android Studio.
-11. **Nama aplikasi: "Stike Nyong"**. Id aplikasi Android: `com.mhbaji.stikenyong`. Nama tidak memuat merek "Arduino", sehingga aman dari sengketa merek di toko aplikasi. Ketersediaan nama di Google Play belum dicek.
+11. **Bluetooth Classic dulu** (HC-05/HC-06/ESP32 klasik); **BLE ditunda** sampai dibutuhkan (iPhone atau ESP32 S3/C3/C6).
+12. **Nama aplikasi: "Stike Nyong"**. Id aplikasi Android: `com.mhbaji.stikenyong`. Nama tidak memuat merek "Arduino", sehingga aman dari sengketa merek di toko aplikasi. Ketersediaan nama di Google Play belum dicek.
 
 Tidak ada pertanyaan terbuka yang menghalangi pengerjaan.
 

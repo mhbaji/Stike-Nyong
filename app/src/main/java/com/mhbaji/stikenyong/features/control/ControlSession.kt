@@ -1,5 +1,6 @@
 package com.mhbaji.stikenyong.features.control
 
+import android.bluetooth.BluetoothAdapter
 import android.net.ConnectivityManager
 import com.mhbaji.stikenyong.core.protocol.Action
 import com.mhbaji.stikenyong.core.protocol.CommandSender
@@ -7,6 +8,7 @@ import com.mhbaji.stikenyong.core.protocol.ControlState
 import com.mhbaji.stikenyong.core.protocol.SendMode
 import com.mhbaji.stikenyong.core.protocol.Steering
 import com.mhbaji.stikenyong.core.protocol.Throttle
+import com.mhbaji.stikenyong.core.transport.BluetoothTransport
 import com.mhbaji.stikenyong.core.transport.ConnectionConfig
 import com.mhbaji.stikenyong.core.transport.ConnectionStatus
 import com.mhbaji.stikenyong.core.transport.LoggingTransport
@@ -25,6 +27,7 @@ import kotlinx.coroutines.launch
 class ControlSession(
     private val scope: CoroutineScope,
     private val connectivityManager: ConnectivityManager? = null,
+    private val bluetoothAdapter: BluetoothAdapter? = null,
 ) {
     val log = SendLog()
 
@@ -47,6 +50,7 @@ class ControlSession(
         val inner: Transport = when (config) {
             ConnectionConfig.Mock -> MockTransport()
             is ConnectionConfig.Wifi -> WifiTransport(scope, config, connectivityManager)
+            is ConnectionConfig.Bluetooth -> BluetoothTransport(scope, config, bluetoothAdapter)
         }
         val link = LoggingTransport(inner, log)
         transport = link

@@ -57,3 +57,10 @@ or leaves the app. It cannot guarantee delivery on a dead link, so your firmware
 - There is no automatic reconnect. After a failure the app shows "Connection failed"; the user taps Connect again.
 - Test without hardware: `python docs/tools/receiver.py` (TCP) or `python docs/tools/receiver.py --udp` on a
   computer on the same Wi-Fi, then use that computer's IP in the app.
+
+## Bluetooth notes
+
+- Bluetooth Classic only (Serial Port Profile, UUID `00001101-0000-1000-8000-00805F9B34FB`): HC-05, HC-06,
+  or an original ESP32 using `BluetoothSerial`. ESP32-S3/C3/C6 have no Bluetooth Classic (BLE only), and BLE is not supported yet.
+- The device must be paired first in the phone's Bluetooth settings (HC-05/HC-06 PIN is usually `1234` or `0000`).
+- Same bytes as Wi-Fi: the app only writes. Android 12+ asks for the "Nearby devices" permission the first time.

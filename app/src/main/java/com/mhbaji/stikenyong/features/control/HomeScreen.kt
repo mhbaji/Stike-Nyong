@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import android.bluetooth.BluetoothManager
 import android.net.ConnectivityManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -60,7 +61,11 @@ fun HomeScreen() {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val session = remember {
-        ControlSession(scope, context.getSystemService(ConnectivityManager::class.java))
+        ControlSession(
+            scope = scope,
+            connectivityManager = context.getSystemService(ConnectivityManager::class.java),
+            bluetoothAdapter = context.getSystemService(BluetoothManager::class.java)?.adapter,
+        )
     }
     val form = remember { ConnectionForm() }
     var showDialog by remember { mutableStateOf(false) }

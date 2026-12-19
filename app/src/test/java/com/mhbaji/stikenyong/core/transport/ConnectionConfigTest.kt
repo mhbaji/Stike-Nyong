@@ -20,4 +20,14 @@ class ConnectionConfigTest {
         assertFalse(ConnectionConfig.Wifi("192.168.4.1", 0).isValid)
         assertFalse(ConnectionConfig.Wifi("192.168.4.1", 65536).isValid)
     }
+
+    @Test
+    fun bluetoothAddressMustLookLikeAMacAddress() {
+        assertTrue(ConnectionConfig.Bluetooth("98:D3:31:FB:12:AB").isValid)
+        assertTrue(ConnectionConfig.Bluetooth("aa:bb:cc:dd:ee:ff", "ESP32 Car").isValid)
+        assertFalse(ConnectionConfig.Bluetooth("").isValid)
+        assertFalse(ConnectionConfig.Bluetooth("98:D3:31:FB:12").isValid)
+        assertFalse(ConnectionConfig.Bluetooth("98-D3-31-FB-12-AB").isValid)
+        assertFalse(ConnectionConfig.Bluetooth("ZZ:D3:31:FB:12:AB").isValid)
+    }
 }

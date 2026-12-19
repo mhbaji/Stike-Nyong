@@ -25,4 +25,13 @@
     <string name="protocol_tcp">TCP</string>
     <string name="protocol_udp">UDP</string>
     <string name="hint_wifi">First join the ESP\'s Wi-Fi in your phone settings. An ESP in access-point mode is usually 192.168.4.1.</string>
+    <string name="connection_bluetooth">Bluetooth</string>
+    <string name="bt_no_adapter">This phone has no Bluetooth.</string>
+    <string name="bt_permission_needed">Stike Nyong needs the Bluetooth permission to see your paired devices.</string>
+    <string name="bt_allow">Allow Bluetooth</string>
+    <string name="bt_off">Bluetooth is off. Turn it on, then tap Refresh.</string>
+    <string name="bt_no_paired">No paired devices yet.</string>
+    <string name="bt_refresh">Refresh</string>
+    <string name="bt_open_settings">Bluetooth settings</string>
+    <string name="bt_hint">Pair your HC-05, HC-06 or ESP32 in the phone\'s Bluetooth settings first (the PIN is usually 1234 or 0000), then pick it here.</string>
 </resources>

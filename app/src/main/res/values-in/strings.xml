@@ -25,4 +25,13 @@
     <string name="protocol_tcp">TCP</string>
     <string name="protocol_udp">UDP</string>
     <string name="hint_wifi">Sambungkan dulu HP ke Wi-Fi milik ESP di pengaturan HP. ESP dalam mode access point biasanya 192.168.4.1.</string>
+    <string name="connection_bluetooth">Bluetooth</string>
+    <string name="bt_no_adapter">HP ini tidak punya Bluetooth.</string>
+    <string name="bt_permission_needed">Stike Nyong perlu izin Bluetooth untuk melihat perangkat yang sudah dipasangkan.</string>
+    <string name="bt_allow">Izinkan Bluetooth</string>
+    <string name="bt_off">Bluetooth mati. Nyalakan, lalu tekan Segarkan.</string>
+    <string name="bt_no_paired">Belum ada perangkat yang dipasangkan.</string>
+    <string name="bt_refresh">Segarkan</string>
+    <string name="bt_open_settings">Pengaturan Bluetooth</string>
+    <string name="bt_hint">Pasangkan dulu HC-05, HC-06 atau ESP32 di pengaturan Bluetooth HP (PIN biasanya 1234 atau 0000), lalu pilih di sini.</string>
 </resources>
