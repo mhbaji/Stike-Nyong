@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -144,7 +143,7 @@ fun AxisJoystick(
     }
 }
 
-/** Press and hold: reports true on touch down and false on release. */
+/** Press and hold: reports true on touch down and false on release. The caller sets the size. */
 @Composable
 fun HoldButton(
     label: String,
@@ -157,7 +156,6 @@ fun HoldButton(
     val color = if (pressed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer
     Box(
         modifier = modifier
-            .size(width = 96.dp, height = 56.dp)
             .alpha(if (enabled) 1f else 0.4f)
             .clip(RoundedCornerShape(16.dp))
             .background(color)

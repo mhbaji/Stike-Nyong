@@ -41,6 +41,32 @@ object ProfileJson {
             },
         )
         put("buttonLabels", JSONArray(profile.buttonLabels))
+        put("theme", profile.theme.name)
+        put(
+            "background",
+            JSONObject().apply {
+                put("kind", profile.background.kind.name)
+                put("color", profile.background.color)
+                put("image", profile.background.image)
+            },
+        )
+        put(
+            "layout",
+            JSONObject().apply {
+                ControlId.entries.forEach { id ->
+                    val w = profile.layout[id]
+                    put(
+                        id.name,
+                        JSONObject().apply {
+                            put("x", w.x.toDouble())
+                            put("y", w.y.toDouble())
+                            put("width", w.width.toDouble())
+                            put("height", w.height.toDouble())
+                        },
+                    )
+                }
+            },
+        )
     }
 
     /** Returns null only when there is no usable id. */
@@ -77,6 +103,35 @@ object ProfileJson {
             labels?.optString(i, "").orEmpty().take(Profile.MAX_BUTTON_LABEL_LENGTH).trimEnd()
         }
 
+        val backgroundJson = json.optJSONObject("background")
+        val background = if (backgroundJson == null) {
+            Background()
+        } else {
+            Background(
+                kind = backgroundJson.optEnum("kind", BackgroundKind.NONE),
+                color = backgroundJson.optLong("color", Background.DEFAULT_COLOR),
+                image = backgroundJson.optString("image", ""),
+            )
+        }
+
+        val layoutJson = json.optJSONObject("layout")
+        val layout = ControlLayout(
+            ControlId.entries.associateWith { controlId ->
+                val saved = layoutJson?.optJSONObject(controlId.name)
+                val fallback = ControlLayout.DEFAULT_ITEMS.getValue(controlId)
+                if (saved == null) {
+                    fallback
+                } else {
+                    WidgetLayout(
+                        x = saved.optDouble("x", Double.NaN).toFloat(),
+                        y = saved.optDouble("y", Double.NaN).toFloat(),
+                        width = saved.optDouble("width", Double.NaN).toFloat(),
+                        height = saved.optDouble("height", Double.NaN).toFloat(),
+                    ).takeIf { it.isFinite }?.clamped() ?: fallback
+                }
+            },
+        )
+
         return Profile(
             id = id,
             name = json.optString("name").trim().take(Profile.MAX_NAME_LENGTH).ifBlank { "Profile" },
@@ -87,6 +142,9 @@ object ProfileJson {
             terminator = json.optEnum("terminator", Terminator.NONE),
             commands = commands,
             buttonLabels = buttonLabels,
+            theme = json.optEnum("theme", ThemeMode.DARK),
+            background = background,
+            layout = layout,
         )
     }
 

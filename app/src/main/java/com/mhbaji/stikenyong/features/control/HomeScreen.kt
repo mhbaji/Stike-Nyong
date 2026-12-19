@@ -2,23 +2,25 @@ package com.mhbaji.stikenyong.features.control
 
 import android.bluetooth.BluetoothManager
 import android.net.ConnectivityManager
+import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -35,6 +37,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -42,10 +45,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
@@ -53,18 +60,29 @@ import com.mhbaji.stikenyong.R
 import com.mhbaji.stikenyong.core.protocol.Action
 import com.mhbaji.stikenyong.core.protocol.AxisMapping
 import com.mhbaji.stikenyong.core.transport.ConnectionStatus
+import com.mhbaji.stikenyong.data.profiles.Background
+import com.mhbaji.stikenyong.data.profiles.BackgroundKind
+import com.mhbaji.stikenyong.data.profiles.BackgroundStorage
+import com.mhbaji.stikenyong.data.profiles.ControlId
+import com.mhbaji.stikenyong.data.profiles.ControlLayout
 import com.mhbaji.stikenyong.data.profiles.FileProfileStore
 import com.mhbaji.stikenyong.data.profiles.ProfileRepository
+import com.mhbaji.stikenyong.data.profiles.ThemeMode
 import com.mhbaji.stikenyong.features.editor.DiscardChangesDialog
 import com.mhbaji.stikenyong.features.editor.ProfilePickerDialog
 import com.mhbaji.stikenyong.features.editor.SettingsDialog
+import com.mhbaji.stikenyong.ui.StikeNyongTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
- * Main control screen. Left: steering. Right: gas (up) and brake (down).
- * Middle: three custom buttons and, for now, a log of what is sent.
+ * Main control screen. Left: steering. Right: gas (up) and brake (down). Three custom buttons.
+ * Where each control sits, the theme and the background all come from the active profile.
  *
  * Settings only change through Edit, then Save (or Cancel to throw the changes away).
- * While editing, the controls are locked and send nothing.
+ * While editing, the controls are locked and send nothing; drag a control to move it and
+ * drag the dot in its corner to resize it.
  */
 @Composable
 fun HomeScreen() {
@@ -72,6 +90,7 @@ fun HomeScreen() {
     val scope = rememberCoroutineScope()
 
     val repository = remember { ProfileRepository(FileProfileStore(context.filesDir)) }
+    val backgrounds = remember { BackgroundStorage(context) }
     val profiles by repository.state.collectAsState()
     val active = profiles.active
 
@@ -91,14 +110,34 @@ fun HomeScreen() {
 
     var editing by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf(active) }
+    val appLanguage = remember { currentLanguage() }
+    var draftLanguage by remember { mutableStateOf(appLanguage) }
     var showSettings by remember { mutableStateOf(false) }
     var showProfiles by remember { mutableStateOf(false) }
+    var showLog by remember { mutableStateOf(false) }
     var confirmDiscard by remember { mutableStateOf(false) }
     var showConnectionNotice by remember { mutableStateOf(false) }
 
     val busy = status == ConnectionStatus.CONNECTED || status == ConnectionStatus.CONNECTING
     val shown = if (editing) draft else active
     val canSave = draft.commands.isValid && draft.name.isNotBlank()
+    val hasChanges = draft != active || draftLanguage != appLanguage
+
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                val name = withContext(Dispatchers.IO) { backgrounds.import(uri) }
+                if (name != null) {
+                    draft = draft.copy(background = draft.background.copy(kind = BackgroundKind.IMAGE, image = name))
+                }
+            }
+        }
+    }
+
+    fun removeUnusedBackgrounds() {
+        val inUse = repository.state.value.profiles.map { it.background.image }.toSet()
+        scope.launch(Dispatchers.IO) { backgrounds.cleanup(inUse) }
+    }
 
     // The saved profile decides what is sent: characters, terminator, mode and interval.
     LaunchedEffect(active) { session.applyProfile(active) }
@@ -110,6 +149,9 @@ fun HomeScreen() {
             throttleAxis = 0f
         }
     }
+
+    // Tidy up pictures left over from earlier edits.
+    LaunchedEffect(Unit) { removeUnusedBackgrounds() }
 
     // Safety: leaving the app releases everything and sends the neutral characters.
     val lifecycleOwner = context as? LifecycleOwner
@@ -130,194 +172,276 @@ fun HomeScreen() {
         throttleAxis = 0f
         session.releaseControls()
         draft = active
+        draftLanguage = appLanguage
         editing = true
-        showSettings = true
+        showSettings = false
     }
 
     fun finishEdit() {
         editing = false
         showSettings = false
         confirmDiscard = false
+        removeUnusedBackgrounds()
     }
 
     fun saveEdit() {
-        if (canSave && repository.update(draft)) finishEdit()
+        if (!canSave || !repository.update(draft)) return
+        val newLanguage = draftLanguage
+        finishEdit()
+        // Changing the language restarts the screen, so do it last, after everything is saved.
+        if (newLanguage != appLanguage) {
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(newLanguage))
+        }
     }
 
     fun cancelEdit() {
-        if (draft == active) finishEdit() else confirmDiscard = true
+        if (hasChanges) confirmDiscard = true else finishEdit()
     }
 
     BackHandler(enabled = editing) { cancelEdit() }
 
-    if (showSettings && editing) {
-        SettingsDialog(
-            draft = draft,
-            onChange = { draft = it },
-            onClose = { showSettings = false },
-        )
-    }
+    StikeNyongTheme(darkTheme = shown.theme == ThemeMode.DARK) {
+        if (showSettings && editing) {
+            SettingsDialog(
+                draft = draft,
+                onChange = { draft = it },
+                language = draftLanguage,
+                onLanguageChange = { draftLanguage = it },
+                onPickImage = {
+                    imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+                onClose = { showSettings = false },
+            )
+        }
 
-    if (confirmDiscard) {
-        DiscardChangesDialog(
-            onDiscard = ::finishEdit,
-            onKeepEditing = { confirmDiscard = false },
-        )
-    }
+        if (confirmDiscard) {
+            DiscardChangesDialog(
+                onDiscard = ::finishEdit,
+                onKeepEditing = { confirmDiscard = false },
+            )
+        }
 
-    if (showProfiles && !editing) {
-        ProfilePickerDialog(
-            profiles = profiles.profiles,
-            activeId = profiles.activeId,
-            onSelect = {
-                if (busy) session.disconnect()
-                repository.select(it)
-                showProfiles = false
-            },
-            onNew = {
-                if (busy) session.disconnect()
-                repository.create()
-                showProfiles = false
-            },
-            onDuplicate = {
-                if (busy) session.disconnect()
-                repository.duplicate(profiles.activeId)
-                showProfiles = false
-            },
-            onDelete = {
-                if (busy) session.disconnect()
-                repository.delete(profiles.activeId)
-                showProfiles = false
-            },
-            onDismiss = { showProfiles = false },
-        )
-    }
+        if (showProfiles && !editing) {
+            ProfilePickerDialog(
+                profiles = profiles.profiles,
+                activeId = profiles.activeId,
+                onSelect = {
+                    if (busy) session.disconnect()
+                    repository.select(it)
+                    showProfiles = false
+                },
+                onNew = {
+                    if (busy) session.disconnect()
+                    repository.create()
+                    showProfiles = false
+                },
+                onDuplicate = {
+                    if (busy) session.disconnect()
+                    repository.duplicate(profiles.activeId)
+                    showProfiles = false
+                },
+                onDelete = {
+                    if (busy) session.disconnect()
+                    repository.delete(profiles.activeId)
+                    removeUnusedBackgrounds()
+                    showProfiles = false
+                },
+                onDismiss = { showProfiles = false },
+            )
+        }
 
-    if (showConnectionNotice) {
-        AlertDialog(
-            onDismissRequest = { showConnectionNotice = false },
-            title = { Text(stringResource(R.string.connection_incomplete_title)) },
-            text = { Text(stringResource(R.string.connection_incomplete_message)) },
-            confirmButton = {
-                TextButton(onClick = { showConnectionNotice = false }) { Text(stringResource(R.string.done)) }
-            },
-        )
-    }
+        if (showLog) {
+            SendLogDialog(lines = log, onClose = { showLog = false })
+        }
 
-    Surface(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        if (showConnectionNotice) {
+            AlertDialog(
+                onDismissRequest = { showConnectionNotice = false },
+                title = { Text(stringResource(R.string.connection_incomplete_title)) },
+                text = { Text(stringResource(R.string.connection_incomplete_message)) },
+                confirmButton = {
+                    TextButton(onClick = { showConnectionNotice = false }) { Text(stringResource(R.string.done)) }
+                },
+            )
+        }
+
+        val background = shown.background
+        val contentColor = when (background.kind) {
+            BackgroundKind.COLOR -> if (Color(background.color).luminance() > 0.5f) Color.Black else Color.White
+            BackgroundKind.IMAGE -> Color.White
+            BackgroundKind.NONE -> MaterialTheme.colorScheme.onBackground
+        }
+
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background,
+            contentColor = contentColor,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                StatusIndicator(status)
-                Button(
-                    enabled = !editing,
-                    onClick = {
-                        if (busy) {
-                            session.disconnect()
-                        } else {
-                            val config = active.connection.toConfig()
-                            if (config == null) showConnectionNotice = true else session.connect(config)
-                        }
-                    },
-                ) {
-                    Text(stringResource(if (busy) R.string.disconnect else R.string.connect))
-                }
+            BackgroundLayer(background, backgrounds)
 
-                Spacer(Modifier.weight(1f))
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .safeDrawingPadding()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    StatusIndicator(status)
+                    Button(
+                        enabled = !editing,
+                        onClick = {
+                            if (busy) {
+                                session.disconnect()
+                            } else {
+                                val config = active.connection.toConfig()
+                                if (config == null) showConnectionNotice = true else session.connect(config)
+                            }
+                        },
+                    ) {
+                        Text(stringResource(if (busy) R.string.disconnect else R.string.connect))
+                    }
+
+                    Spacer(Modifier.weight(1f))
+
+                    if (editing) {
+                        TextButton(onClick = { showSettings = true }) { Text(stringResource(R.string.settings)) }
+                        TextButton(onClick = ::cancelEdit) { Text(stringResource(R.string.cancel)) }
+                        Button(onClick = ::saveEdit, enabled = canSave) { Text(stringResource(R.string.save)) }
+                    } else {
+                        TextButton(onClick = { showLog = true }) { Text(stringResource(R.string.log_button)) }
+                        AssistChip(
+                            onClick = { showProfiles = true },
+                            label = { Text(active.name) },
+                        )
+                        OutlinedButton(onClick = ::startEdit) { Text(stringResource(R.string.edit)) }
+                    }
+                }
 
                 if (editing) {
-                    TextButton(onClick = { showSettings = true }) { Text(stringResource(R.string.settings)) }
-                    TextButton(onClick = ::cancelEdit) { Text(stringResource(R.string.cancel)) }
-                    Button(onClick = ::saveEdit, enabled = canSave) { Text(stringResource(R.string.save)) }
-                } else {
-                    AssistChip(
-                        onClick = { showProfiles = true },
-                        label = { Text(active.name) },
-                    )
-                    OutlinedButton(onClick = ::startEdit) { Text(stringResource(R.string.edit)) }
+                    Text(stringResource(R.string.edit_hint), style = MaterialTheme.typography.bodySmall)
                 }
+
+                ControlArea(
+                    layout = shown.layout,
+                    editing = editing,
+                    onLayoutChange = { change -> draft = draft.copy(layout = change(draft.layout)) },
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    steering = {
+                        AxisJoystick(
+                            orientation = JoystickOrientation.HORIZONTAL,
+                            value = steeringAxis,
+                            onValueChange = {
+                                steeringAxis = it
+                                session.setSteering(AxisMapping.steering(it))
+                            },
+                            startLabel = stringResource(R.string.action_left),
+                            endLabel = stringResource(R.string.action_right),
+                            enabled = !editing,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    },
+                    throttle = {
+                        AxisJoystick(
+                            orientation = JoystickOrientation.VERTICAL,
+                            value = throttleAxis,
+                            onValueChange = {
+                                throttleAxis = it
+                                session.setThrottle(AxisMapping.throttle(it))
+                            },
+                            startLabel = stringResource(R.string.action_gas),
+                            endLabel = stringResource(R.string.action_brake),
+                            enabled = !editing,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    },
+                    button = { index ->
+                        val action = listOf(Action.BUTTON_1, Action.BUTTON_2, Action.BUTTON_3)[index]
+                        val custom = shown.buttonLabels.getOrNull(index).orEmpty()
+                        HoldButton(
+                            label = custom.ifBlank { stringResource(R.string.action_button, index + 1) },
+                            pressed = action in state.pressedButtons,
+                            onChange = { session.setButton(action, it) },
+                            enabled = !editing,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    },
+                )
             }
+        }
+    }
+}
 
-            Row(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+/** Lays the five controls out inside the free space, each at its saved place. */
+@Composable
+private fun ControlArea(
+    layout: ControlLayout,
+    editing: Boolean,
+    onLayoutChange: ((ControlLayout) -> ControlLayout) -> Unit,
+    steering: @Composable () -> Unit,
+    throttle: @Composable () -> Unit,
+    button: @Composable (index: Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(modifier = modifier) {
+        val areaWidth = constraints.maxWidth.toFloat()
+        val areaHeight = constraints.maxHeight.toFloat()
+
+        ControlId.entries.forEach { id ->
+            PlacedControl(
+                layout = layout[id],
+                areaWidth = areaWidth,
+                areaHeight = areaHeight,
+                editing = editing,
+                onMove = { dx, dy -> onLayoutChange { it.moved(id, dx, dy) } },
+                onResize = { dw, dh -> onLayoutChange { it.resized(id, dw, dh) } },
             ) {
-                // Left: steering
-                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    AxisJoystick(
-                        orientation = JoystickOrientation.HORIZONTAL,
-                        value = steeringAxis,
-                        onValueChange = {
-                            steeringAxis = it
-                            session.setSteering(AxisMapping.steering(it))
-                        },
-                        startLabel = stringResource(R.string.action_left),
-                        endLabel = stringResource(R.string.action_right),
-                        enabled = !editing,
-                        modifier = Modifier.fillMaxWidth().height(112.dp),
-                    )
-                }
-
-                // Middle: custom buttons and log
-                Column(
-                    modifier = Modifier.weight(1.2f).fillMaxHeight(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val buttons = listOf(Action.BUTTON_1, Action.BUTTON_2, Action.BUTTON_3)
-                        for ((index, action) in buttons.withIndex()) {
-                            val custom = shown.buttonLabels.getOrNull(index).orEmpty()
-                            HoldButton(
-                                label = custom.ifBlank { stringResource(R.string.action_button, index + 1) },
-                                pressed = action in state.pressedButtons,
-                                onChange = { session.setButton(action, it) },
-                                enabled = !editing,
-                            )
-                        }
-                    }
-                    Text(
-                        text = stringResource(R.string.log_title),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                    LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                        if (log.isEmpty()) {
-                            item { Text(stringResource(R.string.log_empty), style = MaterialTheme.typography.bodySmall) }
-                        }
-                        items(log.asReversed()) { line ->
-                            Text(text = line, fontFamily = FontFamily.Monospace)
-                        }
-                    }
-                }
-
-                // Right: gas (up) and brake (down)
-                Box(modifier = Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                    AxisJoystick(
-                        orientation = JoystickOrientation.VERTICAL,
-                        value = throttleAxis,
-                        onValueChange = {
-                            throttleAxis = it
-                            session.setThrottle(AxisMapping.throttle(it))
-                        },
-                        startLabel = stringResource(R.string.action_gas),
-                        endLabel = stringResource(R.string.action_brake),
-                        enabled = !editing,
-                        modifier = Modifier.fillMaxHeight().width(112.dp),
-                    )
+                when (id) {
+                    ControlId.STEERING -> steering()
+                    ControlId.THROTTLE -> throttle()
+                    ControlId.BUTTON_1 -> button(0)
+                    ControlId.BUTTON_2 -> button(1)
+                    ControlId.BUTTON_3 -> button(2)
                 }
             }
         }
     }
+}
+
+/** A colour or a picture behind everything. A picture gets a dark veil so the controls stay readable. */
+@Composable
+private fun BackgroundLayer(background: Background, storage: BackgroundStorage) {
+    when (background.kind) {
+        BackgroundKind.NONE -> Unit
+
+        BackgroundKind.COLOR -> Box(Modifier.fillMaxSize().background(Color(background.color)))
+
+        BackgroundKind.IMAGE -> {
+            val bitmap by produceState<ImageBitmap?>(initialValue = null, background.image) {
+                value = withContext(Dispatchers.IO) { storage.load(background.image)?.asImageBitmap() }
+            }
+            bitmap?.let {
+                Image(
+                    bitmap = it,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
+            }
+        }
+    }
+}
+
+/** "en" or "id": the language the app is showing now. */
+private fun currentLanguage(): String {
+    val locales = AppCompatDelegate.getApplicationLocales()
+    val code = if (locales.isEmpty) "" else locales[0]?.language.orEmpty()
+    return if (code == "id" || code == "in") "id" else "en"
 }
 
 @Composable

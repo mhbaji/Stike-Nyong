@@ -67,4 +67,22 @@
     <string name="keep_editing">Keep editing</string>
     <string name="connection_incomplete_title">Connection not set up</string>
     <string name="connection_incomplete_message">Tap Edit, then Settings, and fill in the connection (for example the IP address and port, or a paired Bluetooth device). Then tap Save.</string>
+    <string name="section_appearance">Appearance</string>
+    <string name="setting_theme">Theme</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+    <string name="setting_background">Background</string>
+    <string name="background_default">Default</string>
+    <string name="background_color">Colour</string>
+    <string name="background_image">Picture</string>
+    <string name="choose_image">Choose picture</string>
+    <string name="image_selected">Picture selected</string>
+    <string name="image_none">No picture chosen yet</string>
+    <string name="setting_language">Language</string>
+    <string name="language_english">English</string>
+    <string name="language_indonesian">Bahasa Indonesia</string>
+    <string name="reset_layout">Reset layout</string>
+    <string name="layout_hint">Tap Done, then drag a control to move it, or drag the dot in its corner to resize it.</string>
+    <string name="edit_hint">Drag a control to move it. Drag the dot in its corner to resize it. Tap Settings for more.</string>
+    <string name="log_button">Log</string>
 </resources>

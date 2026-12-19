@@ -67,4 +67,22 @@
     <string name="keep_editing">Lanjut mengubah</string>
     <string name="connection_incomplete_title">Koneksi belum diatur</string>
     <string name="connection_incomplete_message">Tekan Ubah, lalu Pengaturan, dan isi koneksinya (misalnya alamat IP dan port, atau perangkat Bluetooth yang sudah dipasangkan). Lalu tekan Simpan.</string>
+    <string name="section_appearance">Tampilan</string>
+    <string name="setting_theme">Tema</string>
+    <string name="theme_dark">Gelap</string>
+    <string name="theme_light">Terang</string>
+    <string name="setting_background">Latar belakang</string>
+    <string name="background_default">Bawaan</string>
+    <string name="background_color">Warna</string>
+    <string name="background_image">Gambar</string>
+    <string name="choose_image">Pilih gambar</string>
+    <string name="image_selected">Gambar dipilih</string>
+    <string name="image_none">Belum ada gambar dipilih</string>
+    <string name="setting_language">Bahasa</string>
+    <string name="language_english">English</string>
+    <string name="language_indonesian">Bahasa Indonesia</string>
+    <string name="reset_layout">Atur ulang tata letak</string>
+    <string name="layout_hint">Tekan Selesai, lalu geser kontrol untuk memindahkannya, atau geser titik di sudutnya untuk mengubah ukuran.</string>
+    <string name="edit_hint">Geser kontrol untuk memindahkannya. Geser titik di sudutnya untuk mengubah ukuran. Tekan Pengaturan untuk opsi lain.</string>
+    <string name="log_button">Log</string>
 </resources>

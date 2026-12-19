@@ -125,6 +125,19 @@ class ProfileRepositoryTest {
     }
 
     @Test
+    fun updateKeepsControlsInsideTheScreen() {
+        val repo = newRepo()
+        val active = repo.state.value.active
+        val offScreen = ControlLayout(mapOf(ControlId.THROTTLE to WidgetLayout(0.95f, 0.9f, 0.5f, 0.5f)))
+
+        repo.update(active.copy(layout = offScreen))
+
+        val saved = repo.state.value.active.layout
+        assertEquals(WidgetLayout(0.5f, 0.5f, 0.5f, 0.5f), saved[ControlId.THROTTLE])
+        assertEquals(ControlLayout.DEFAULT_ITEMS.getValue(ControlId.STEERING), saved[ControlId.STEERING])
+    }
+
+    @Test
     fun updateCleansIntervalAndButtonLabels() {
         val repo = newRepo()
         val active = repo.state.value.active

@@ -16,6 +16,10 @@ data class Profile(
     val commands: CommandMap = CommandMap(),
     /** Names of the three custom buttons. Blank means the default name ("Button 1"). */
     val buttonLabels: List<String> = List(BUTTON_COUNT) { "" },
+    val theme: ThemeMode = ThemeMode.DARK,
+    val background: Background = Background(),
+    /** Where each control sits and how big it is. */
+    val layout: ControlLayout = ControlLayout(),
 ) {
     companion object {
         const val BUTTON_COUNT = 3

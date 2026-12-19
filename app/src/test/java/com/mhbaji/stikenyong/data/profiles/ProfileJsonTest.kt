@@ -29,6 +29,9 @@ class ProfileJsonTest {
         terminator = Terminator.CRLF,
         commands = CommandMap().with(Action.BRAKE, 'X').with(Action.BUTTON_1, 'h'),
         buttonLabels = listOf("Horn", "", "Lights"),
+        theme = ThemeMode.LIGHT,
+        background = Background(BackgroundKind.IMAGE, 0xFFFFF3D6L, "photo.jpg"),
+        layout = ControlLayout().moved(ControlId.STEERING, 0.1f, -0.1f).resized(ControlId.THROTTLE, -0.02f, -0.3f),
     )
 
     @Test
@@ -56,12 +59,33 @@ class ProfileJsonTest {
     }
 
     @Test
+    fun brokenLayoutEntriesFallBackToTheirDefaults() {
+        val json = ProfileJson.toJson(custom)
+        val layout = json.getJSONObject("layout")
+        layout.put("STEERING", JSONObject("""{"x":"oops"}"""))
+        layout.put("BUTTON_1", JSONObject("""{"x":5,"y":5,"width":0.2,"height":0.2}"""))
+        layout.remove("BUTTON_2")
+
+        val parsed = ProfileJson.fromJson(json)!!.layout
+
+        assertEquals(ControlLayout.DEFAULT_ITEMS.getValue(ControlId.STEERING), parsed[ControlId.STEERING])
+        assertEquals(ControlLayout.DEFAULT_ITEMS.getValue(ControlId.BUTTON_2), parsed[ControlId.BUTTON_2])
+        val button = parsed[ControlId.BUTTON_1]
+        assertEquals(0.8f, button.x, 0.0001f)
+        assertEquals(0.8f, button.y, 0.0001f)
+        assertEquals(0.2f, button.width, 0.0001f)
+        assertEquals(0.2f, button.height, 0.0001f)
+    }
+
+    @Test
     fun intervalAndUnknownValuesAreCleanedUp() {
         val json = ProfileJson.toJson(custom)
         json.put("streamIntervalMs", 5)
         json.put("sendMode", "SOMETHING_NEW")
+        json.put("theme", "NEON")
         val profile = ProfileJson.fromJson(json)!!
         assertEquals(Profile.MIN_INTERVAL_MS, profile.streamIntervalMs)
         assertEquals(SendMode.ON_PRESS, profile.sendMode)
+        assertEquals(ThemeMode.DARK, profile.theme)
     }
 }

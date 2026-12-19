@@ -1,19 +1,27 @@
 package com.mhbaji.stikenyong.features.editor
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -21,6 +29,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -30,7 +40,11 @@ import com.mhbaji.stikenyong.R
 import com.mhbaji.stikenyong.core.protocol.Action
 import com.mhbaji.stikenyong.core.protocol.SendMode
 import com.mhbaji.stikenyong.core.protocol.Terminator
+import com.mhbaji.stikenyong.data.profiles.Background
+import com.mhbaji.stikenyong.data.profiles.BackgroundKind
+import com.mhbaji.stikenyong.data.profiles.ControlLayout
 import com.mhbaji.stikenyong.data.profiles.Profile
+import com.mhbaji.stikenyong.data.profiles.ThemeMode
 import com.mhbaji.stikenyong.features.connection.ConnectionEditor
 import kotlin.math.roundToInt
 
@@ -42,6 +56,9 @@ import kotlin.math.roundToInt
 fun SettingsDialog(
     draft: Profile,
     onChange: (Profile) -> Unit,
+    language: String,
+    onLanguageChange: (String) -> Unit,
+    onPickImage: () -> Unit,
     onClose: () -> Unit,
 ) {
     Dialog(
@@ -98,6 +115,9 @@ fun SettingsDialog(
 
                     SectionTitle(R.string.section_buttons)
                     ButtonsSection(draft, onChange)
+
+                    SectionTitle(R.string.section_appearance)
+                    AppearanceSection(draft, onChange, language, onLanguageChange, onPickImage)
                 }
             }
         }
@@ -219,6 +239,104 @@ private fun ButtonsSection(draft: Profile, onChange: (Profile) -> Unit) {
                 onChange = { onChange(draft.copy(commands = draft.commands.with(action, it))) },
             )
         }
+    }
+}
+
+@Composable
+private fun AppearanceSection(
+    draft: Profile,
+    onChange: (Profile) -> Unit,
+    language: String,
+    onLanguageChange: (String) -> Unit,
+    onPickImage: () -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.setting_theme))
+        FilterChip(
+            selected = draft.theme == ThemeMode.DARK,
+            onClick = { onChange(draft.copy(theme = ThemeMode.DARK)) },
+            label = { Text(stringResource(R.string.theme_dark)) },
+        )
+        FilterChip(
+            selected = draft.theme == ThemeMode.LIGHT,
+            onClick = { onChange(draft.copy(theme = ThemeMode.LIGHT)) },
+            label = { Text(stringResource(R.string.theme_light)) },
+        )
+    }
+
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.setting_background))
+        FilterChip(
+            selected = draft.background.kind == BackgroundKind.NONE,
+            onClick = { onChange(draft.copy(background = draft.background.copy(kind = BackgroundKind.NONE))) },
+            label = { Text(stringResource(R.string.background_default)) },
+        )
+        FilterChip(
+            selected = draft.background.kind == BackgroundKind.COLOR,
+            onClick = { onChange(draft.copy(background = draft.background.copy(kind = BackgroundKind.COLOR))) },
+            label = { Text(stringResource(R.string.background_color)) },
+        )
+        FilterChip(
+            selected = draft.background.kind == BackgroundKind.IMAGE,
+            onClick = { onChange(draft.copy(background = draft.background.copy(kind = BackgroundKind.IMAGE))) },
+            label = { Text(stringResource(R.string.background_image)) },
+        )
+    }
+    when (draft.background.kind) {
+        BackgroundKind.COLOR -> Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Background.SWATCHES.forEach { swatch ->
+                val selected = draft.background.color == swatch
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(Color(swatch))
+                        .border(
+                            width = if (selected) 3.dp else 1.dp,
+                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                            shape = CircleShape,
+                        )
+                        .clickable { onChange(draft.copy(background = draft.background.copy(color = swatch))) },
+                )
+            }
+        }
+
+        BackgroundKind.IMAGE -> Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Button(onClick = onPickImage) { Text(stringResource(R.string.choose_image)) }
+            Text(
+                stringResource(if (draft.background.image.isBlank()) R.string.image_none else R.string.image_selected),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+
+        BackgroundKind.NONE -> Unit
+    }
+
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.setting_language))
+        FilterChip(
+            selected = language == "en",
+            onClick = { onLanguageChange("en") },
+            label = { Text(stringResource(R.string.language_english)) },
+        )
+        FilterChip(
+            selected = language == "id",
+            onClick = { onLanguageChange("id") },
+            label = { Text(stringResource(R.string.language_indonesian)) },
+        )
+    }
+
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        OutlinedButton(onClick = { onChange(draft.copy(layout = ControlLayout())) }) {
+            Text(stringResource(R.string.reset_layout))
+        }
+        Text(stringResource(R.string.layout_hint), style = MaterialTheme.typography.bodySmall)
     }
 }
 

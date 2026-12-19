@@ -80,6 +80,7 @@ class ProfileRepository(
         val saved = profile.copy(
             name = uniqueName(name, excludingId = profile.id),
             streamIntervalMs = profile.streamIntervalMs.coerceIn(Profile.MIN_INTERVAL_MS, Profile.MAX_INTERVAL_MS),
+            layout = profile.layout.sanitized(),
             buttonLabels = List(Profile.BUTTON_COUNT) { i ->
                 profile.buttonLabels.getOrNull(i).orEmpty().trim().take(Profile.MAX_BUTTON_LABEL_LENGTH).trimEnd()
             },
