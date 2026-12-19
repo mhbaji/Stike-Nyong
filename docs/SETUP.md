@@ -1,22 +1,16 @@
-# Setup (Phase 0)
+# Setup (Android Studio)
 
-Flutter could not be installed in the assistant's workspace (network allowlist), so the
-Phase 0 code was written by hand and has **not been compiled or tested yet**.
-Run these once on your computer:
+Native Android: Kotlin + Jetpack Compose.
 
-```
-cd app
-flutter create --platforms=android --org com.mhbaji --project-name stike_nyong .
-flutter pub get
-flutter analyze
-flutter test
-flutter run
-```
+1. Open Android Studio → **Open** → pick the repository root (`Remote Control Mainan Mobil`).
+2. Let Gradle sync (it downloads Gradle 8.9 and the dependencies; needs internet the first time).
+   If Android Studio offers to upgrade the Android Gradle Plugin or Kotlin, you may accept.
+3. Pick a phone or emulator (Android 8.0 / API 26 or newer) and press **Run**.
+4. Expected result: landscape, full screen, English text, grey "Disconnected" dot.
+   Switching the phone to Indonesian does **not** change the app (English is the default);
+   language selection arrives in Phase 7.
 
-Notes:
-- `flutter create .` adds the `android/` folder. If it replaces `lib/main.dart` or
-  `test/widget_test.dart` with its template, tell the assistant (or restore them from git).
-- Landscape lock is also set in `android/app/src/main/AndroidManifest.xml`
-  (`android:screenOrientation="sensorLandscape"` on the main activity); the assistant adds this
-  after `flutter create` has generated the file.
-- Application id: `com.mhbaji.stike_nyong` (change `--org` above if you prefer another).
+The code was written without compiling it (the assistant's workspace has no Android SDK).
+If Gradle sync or the build shows errors, send them over and they will be fixed.
+
+Application id: `com.mhbaji.stikenyong`

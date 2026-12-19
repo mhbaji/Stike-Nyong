@@ -1,24 +1,20 @@
 # OS / editor
 .DS_Store
 Thumbs.db
-.idea/
-.vscode/
 *.iml
+.idea/
 
-# Flutter / Dart
-.dart_tool/
-.flutter-plugins
-.flutter-plugins-dependencies
-.packages
-.pub-cache/
-.pub/
+# Gradle / Android
+.gradle/
 build/
-coverage/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
 
-# Android
-app/android/.gradle/
-app/android/local.properties
-app/android/**/GeneratedPluginRegistrant.*
+# Signing keys
 *.jks
 *.keystore
 key.properties

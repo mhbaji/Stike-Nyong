@@ -4,7 +4,7 @@
 > Folder ini (`Remote Control Mainan Mobil`) adalah **penyimpanan utama** seluruh pengembangan: kode aplikasi, firmware Arduino, dan dokumentasi.
 > **Cakupan saat ini: hanya aplikasi Android.** Firmware ESP/Arduino bukan bagian pekerjaan ini; setiap pengembang ESP membuatnya sendiri mengikuti spesifikasi protokol di `docs/`. Pengembangan firmware (contoh) baru dipertimbangkan setelah aplikasi selesai.
 
-- Versi dokumen: 0.5 (nama aplikasi ditetapkan: Stike Nyong)
+- Versi dokumen: 0.6 (platform diganti ke Kotlin native)
 - Tanggal: 19 Desember 2026
 - Status: keputusan awal sudah dikonfirmasi (Bagian 11); firmware ESP ditunda dan diurus pihak lain; siap masuk Fase 0
 
@@ -58,10 +58,14 @@ Aplikasi berfungsi sebagai remote control virtual. Layar landscape dibagi dua: *
 
 ## 5. Analisis & Keputusan Teknis
 
-### 5.1 Platform aplikasi — rekomendasi: **Flutter (Android dulu)**
-- Satu basis kode, UI kustom (joystick, drag & resize) mudah dibuat dengan `GestureDetector`/`Listener` yang mendukung multi-touch.
-- Alternatif: Kotlin native (akses Bluetooth paling stabil, tapi hanya Android) atau React Native.
-- **Catatan penting**: iOS tidak mendukung Bluetooth Classic (HC-05/HC-06). Jika iOS wajib, pakai modul **BLE**. Maka rilis awal difokuskan ke **Android**.
+### 5.1 Platform aplikasi — keputusan: **Kotlin native + Jetpack Compose (Android)**
+- Dipilih pengguna; dijalankan dan diuji lewat **Android Studio**.
+- Akses Bluetooth (Classic dan BLE) dan izin runtime Android paling langsung dan stabil, tanpa paket pihak ketiga.
+- Compose cocok untuk UI kustom (joystick, drag & resize) dan multi-touch lewat `pointerInput`.
+- `minSdk 26` (Android 8.0), `targetSdk 35`. Id aplikasi: `com.mhbaji.stikenyong`.
+- Konsekuensi: aplikasi hanya Android. Untuk iPhone nanti perlu aplikasi terpisah (Swift) dengan jalur BLE; keputusan itu ditunda.
+- Penyimpanan: berkas JSON per profil atau DataStore; status UI: `ViewModel` + `StateFlow`.
+- Bahasa: resource string Android (`values/` = English default, `values-in/` = Indonesia); pemilihan bahasa per-aplikasi lewat `AppCompatDelegate.setApplicationLocales`.
 
 ### 5.2 Konektivitas — hal yang menentukan perangkat keras
 
@@ -139,21 +143,26 @@ Aturan pengiriman:
 ```
 Remote Control Mainan Mobil/
 ├─ BRIEF_PENGEMBANGAN.md      ← dokumen ini
-├─ app/                        ← proyek Flutter "Stike Nyong" (paket: stike_nyong)
-│  └─ lib/
-│     ├─ core/transport/       ← Transport, WifiTransport, BtClassicTransport, BleTransport
-│     ├─ core/protocol/        ← pemetaan aksi→karakter, pengirim (stream/on-press)
-│     ├─ features/control/     ← joystick, tombol, layar utama
-│     ├─ features/editor/      ← mode edit (drag & resize), panel pengaturan
-│     ├─ features/connection/  ← layar & status koneksi
-│     ├─ data/settings/        ← model & penyimpanan JSON
-│     ├─ data/profiles/        ← manajemen profil
-│     └─ l10n/                 ← terjemahan en (default) & id
+├─ settings.gradle.kts, build.gradle.kts, gradle/   ← proyek Android Studio (buka folder root)
+├─ app/                        ← modul Android "Stike Nyong" (com.mhbaji.stikenyong)
+│  └─ src/main/
+│     ├─ AndroidManifest.xml
+│     ├─ java/com/mhbaji/stikenyong/
+│     │  ├─ MainActivity.kt
+│     │  ├─ ui/                   ← tema
+│     │  ├─ core/transport/       ← Transport, WifiTransport, BtClassicTransport, BleTransport
+│     │  ├─ core/protocol/        ← pemetaan aksi→karakter, pengirim (stream/on-press)
+│     │  ├─ features/control/     ← joystick, tombol, layar utama
+│     │  ├─ features/editor/      ← mode edit (drag & resize), panel pengaturan
+│     │  ├─ features/connection/  ← layar & status koneksi
+│     │  ├─ data/settings/        ← model & penyimpanan JSON
+│     │  └─ data/profiles/        ← manajemen profil
+│     └─ res/values/ (English), res/values-in/ (Indonesia)
 ├─ firmware/                   ← (ditunda) contoh firmware, dibuat setelah aplikasi jadi
 └─ docs/                       ← spesifikasi protokol untuk pengembang ESP, tangkapan layar, catatan pengujian
 ```
 
-State management: Riverpod atau Provider (diputuskan saat setup). Pemisahan UI ↔ protokol ↔ transport menjaga agar menambah jalur koneksi tidak merusak UI.
+Status UI: `ViewModel` + `StateFlow` (Compose). Pemisahan UI ↔ protokol ↔ transport menjaga agar menambah jalur koneksi tidak merusak UI.
 
 ## 8. Rencana Pengembangan (Fase)
 
@@ -161,7 +170,7 @@ Estimasi untuk 1 pengembang, bekerja paruh waktu–penuh; angka kasar dan akan d
 
 | Fase | Isi | Hasil / Kriteria selesai | Estimasi |
 |------|-----|--------------------------|----------|
-| **0. Persiapan** | Pasang Flutter & Android SDK, inisialisasi proyek di `app/`, siapkan l10n (en/id) dari awal | Aplikasi landscape berjalan di HP, teks sudah lewat berkas terjemahan | 2–3 hari |
+| **0. Persiapan** | Proyek Kotlin + Compose di Android Studio, kunci landscape, layar penuh, resource string en/id dari awal | Aplikasi landscape berjalan di HP/emulator, teks sudah lewat resource string | 1–2 hari |
 | **1. Spesifikasi protokol & mock** | Tulis spesifikasi protokol di `docs/` (karakter default, mode Stream/On-press, terminator, saran fail-safe untuk pengembang ESP). Buat `MockTransport` + layar log pengiriman agar aplikasi bisa diuji **tanpa perangkat keras** | Aplikasi bisa menampilkan karakter yang akan dikirim; dokumen protokol siap dibagikan | 2–3 hari |
 | **2. Kontrol inti** | Joystick kiri/kanan dengan spring-back, 3 tombol, multi-touch | Dua jempol bekerja bersamaan tanpa saling ganggu | 4–5 hari |
 | **3. Koneksi Wi-Fi** | `WifiTransport` (TCP/UDP), indikator status, reconnect, kirim netral saat putus | Terkirim ke ESP (diuji dengan ESP milik pengembang atau penerima TCP di PC) | 3–4 hari |
@@ -177,7 +186,7 @@ Total kasar Fase 0–8: **± 5–7 minggu**. Karena firmware bukan bagian pekerj
 ## 9. Rencana Pengujian
 
 - **Unit**: pemetaan aksi→karakter, validasi karakter ganda, serialisasi pengaturan JSON, logika Stream vs On-press, pemisahan data antarprofil, migrasi `schemaVersion`.
-- **Widget/UI**: joystick kembali ke tengah saat dilepas, multi-touch, mode Edit mengunci kontrol.
+- **Compose UI**: joystick kembali ke tengah saat dilepas, multi-touch, mode Edit mengunci kontrol.
 - **Perangkat nyata**: Wi-Fi (mode AP dan Station), Bluetooth (HC-05/HC-06/ESP32), putus koneksi mendadak, HP terkunci/ke background, jarak sinyal. Bila belum ada ESP, gunakan penerima TCP/serial di PC.
 - **Bahasa**: semua layar diperiksa dalam English dan Indonesia (teks tidak terpotong).
 - **Kriteria penerimaan**: semua F1–F14 terpenuhi; karakter netral terkirim seketika saat jari dilepas atau koneksi putus.
@@ -186,7 +195,7 @@ Total kasar Fase 0–8: **± 5–7 minggu**. Karena firmware bukan bagian pekerj
 
 | Risiko | Dampak | Mitigasi |
 |--------|--------|----------|
-| Paket Flutter untuk Bluetooth Classic kurang terawat | Koneksi BT tidak stabil / sulit dibangun | Periksa status paket saat Fase 4; siapkan cadangan *platform channel* Kotlin atau pakai BLE |
+| Izin Bluetooth Android berbeda antarversi (Android 12+ memakai `BLUETOOTH_CONNECT`/`SCAN`) | Koneksi gagal di sebagian HP | Tangani izin runtime per versi, uji di minimal dua versi Android |
 | iOS tidak mendukung BT Classic | Aplikasi tidak jalan di iPhone dengan HC-05 | Rilis Android dulu; BLE untuk iOS |
 | Firmware dibuat pihak lain dan tidak sesuai protokol | Aplikasi tidak bisa mengendalikan mobil | Dokumen protokol jelas; karakter, terminator, dan interval semuanya dapat diatur di aplikasi |
 | Mobil terus berjalan saat sinyal hilang | Bahaya / tabrakan | Fail-safe di app (netral saat lepas/putus/background); rekomendasi timeout 500 ms ditulis di dokumen protokol untuk pengembang ESP |
@@ -208,7 +217,8 @@ Catatan: Bluetooth Classic hanya ada di ESP32 klasik (bukan varian S3/C3/C6, yan
 
 8. Profil **dipisah tanpa kunci/PIN**.
 9. **Tidak ada ekspor/impor profil**.
-10. **Nama aplikasi: "Stike Nyong"**. Nama paket proyek: `stike_nyong`; id aplikasi Android ditentukan saat Fase 0 (mis. `com.<pengembang>.stikenyong`). Nama tidak memuat merek "Arduino", sehingga aman dari sengketa merek di toko aplikasi. Ketersediaan nama di Google Play belum dicek.
+10. **Platform: Kotlin native + Jetpack Compose**, dijalankan di Android Studio.
+11. **Nama aplikasi: "Stike Nyong"**. Id aplikasi Android: `com.mhbaji.stikenyong`. Nama tidak memuat merek "Arduino", sehingga aman dari sengketa merek di toko aplikasi. Ketersediaan nama di Google Play belum dicek.
 
 Tidak ada pertanyaan terbuka yang menghalangi pengerjaan.
 
@@ -221,5 +231,5 @@ Tidak ada pertanyaan terbuka yang menghalangi pengerjaan.
 ## 13. Langkah Berikutnya
 
 1. Tidak ada keputusan yang tertunda; siap mulai.
-2. Mulai **Fase 0**: inisialisasi proyek Flutter di `app/` dan sketch awal di `firmware/`.
+2. Fase 0 selesai setelah proyek berhasil sync dan berjalan di Android Studio; lanjut ke Fase 1.
 3. Setelah Fase 1–2 selesai, uji langsung ke mobil sebelum melanjutkan ke kustomisasi.
