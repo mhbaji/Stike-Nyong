@@ -88,6 +88,15 @@ android {
     }
 }
 
+// The Google Mobile Ads SDK is built with a newer Kotlin (metadata 2.4) than this project's compiler (2.2).
+// Our code only uses its Java classes, so the version check on its internal Kotlin modules is skipped.
+// Remove this when the project's Kotlin is upgraded to 2.4 or newer.
+kotlin {
+    compilerOptions {
+        freeCompilerArgs.add("-Xskip-metadata-version-check")
+    }
+}
+
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.compose.ui:ui")
