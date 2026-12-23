@@ -6,6 +6,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.net.Uri
+import android.widget.Toast
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -178,6 +179,8 @@ fun HomeScreen() {
                 val name = withContext(Dispatchers.IO) { backgrounds.import(uri) }
                 if (name != null) {
                     draft = draft.copy(background = draft.background.copy(kind = BackgroundKind.IMAGE, image = name))
+                } else {
+                    Toast.makeText(context, R.string.picture_failed, Toast.LENGTH_LONG).show()
                 }
             }
         }

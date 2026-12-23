@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.net.Uri
+import android.util.Log
 import androidx.exifinterface.media.ExifInterface
 import java.io.File
 import java.io.InputStream
@@ -29,14 +30,15 @@ class BackgroundStorage(private val context: Context) {
         val resolver = context.contentResolver
 
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            ?: return failed("cannot open $uri")
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return failed("not a readable image: $uri")
 
         val options = BitmapFactory.Options().apply {
             inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, MAX_SIDE)
         }
         val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-            ?: return null
+            ?: return failed("cannot decode $uri")
 
         val rotation = resolver.openInputStream(uri)?.use { rotationDegrees(it) } ?: 0
         val bitmap = if (rotation == 0) {
@@ -49,7 +51,12 @@ class BackgroundStorage(private val context: Context) {
         val name = UUID.randomUUID().toString() + ".jpg"
         File(dir, name).outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }
         name
-    }.getOrNull()
+    }.onFailure { Log.e(TAG, "Import failed", it) }.getOrNull()
+
+    private fun failed(reason: String): String? {
+        Log.e(TAG, "Import failed: $reason")
+        return null
+    }
 
     fun load(name: String): Bitmap? = file(name)?.let { BitmapFactory.decodeFile(it.path) }
 
@@ -68,6 +75,7 @@ class BackgroundStorage(private val context: Context) {
 
     companion object {
         const val MAX_SIDE = 1920
+        private const val TAG = "BackgroundStorage"
 
         /** Largest power of two that still leaves the longest side at [maxSide] or more. */
         fun sampleSize(width: Int, height: Int, maxSide: Int): Int {
