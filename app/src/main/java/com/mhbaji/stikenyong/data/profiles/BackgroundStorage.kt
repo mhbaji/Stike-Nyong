@@ -30,8 +30,12 @@ class BackgroundStorage(private val context: Context) {
         val resolver = context.contentResolver
 
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-            ?: return failed("cannot open $uri")
+        // With inJustDecodeBounds the decoder returns null on purpose; the size is in [bounds].
+        val opened = resolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, bounds)
+            true
+        } ?: return failed("cannot open $uri")
+        check(opened)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return failed("not a readable image: $uri")
 
         val options = BitmapFactory.Options().apply {
