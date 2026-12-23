@@ -1,10 +1,12 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
 // Release signing: put the key details in key.properties (never committed; see docs/UJI_DAN_RILIS.md).
-val keyProps = java.util.Properties().apply {
+val keyProps = Properties().apply {
     val file = rootProject.file("key.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }

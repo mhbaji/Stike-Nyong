@@ -1,6 +1,6 @@
 # Analisis & Rencana Pengembangan Iklan — "Stike Nyong"
 
-- Versi dokumen: 0.3
+- Versi dokumen: 0.4 (Fase I-1 selesai ditulis)
 - Tanggal: 23 Desember 2026
 - Status: **rencana**. Belum ada kode iklan. Dikerjakan **setelah Fase 8** (uji & poles) selesai.
 - Keputusan pemilik proyek (23 Des 2026): target pengunduh adalah **orang tua**; hadiah iklan = **background gambar dari galeri**; interstitial/kartu tetap direncanakan tetapi **berukuran kecil di tengah, bukan layar penuh** (lihat 3.2).
@@ -80,7 +80,7 @@ Aman bila: tinggi tetap (tidak membuat panel melompat), tidak berdekatan dengan 
 - Tinggi layar landscape ponsel hanya sekitar 360–420 dp; kartu 300x250 muat tetapi rapat. Bila ruang kurang (layar pendek), kartu **tidak ditampilkan**, bukan dipaksa muat.
 - Tidak muncul saat Menghubungkan/Terhubung, di mode Ubah, atau bila `AdGate` tidak mengizinkan. Tidak muncul saat aplikasi baru dibuka atau saat keluar aplikasi.
 - Iklan dimuat sebelum kartu ditampilkan. Bila belum siap atau gagal, kartu **tidak muncul sama sekali** (tidak ada kartu kosong).
-- Batas: sekali per sesi koneksi dan jeda minimal 5 menit (Bagian 4).
+- Batas: sekali per Putus, jeda minimal 5 menit, maksimal 2 per sesi aplikasi (Bagian 4).
 
 Kartu yang sama bisa dipakai untuk "kartu saat tidak terhubung" bila nanti diperlukan, tetapi untuk sekarang hanya satu pemicu: sesudah Putus.
 
@@ -95,9 +95,11 @@ Iklan **boleh** hanya bila **semua** syarat ini benar:
 | 1 | Status koneksi `DISCONNECTED` atau `FAILED` (bukan `CONNECTING`/`CONNECTED`) | tetap |
 | 2 | Bukan mode Ubah tata letak | tetap |
 | 3 | Sudah lewat waktu tenang sejak aplikasi dibuka | 60 detik |
-| 4 | Sudah lewat waktu tenang sejak koneksi terakhir putus | 15 detik |
+| 4 | Sudah lewat waktu tenang sejak koneksi terakhir putus (hanya untuk banner) | 15 detik |
 | 5 | Jeda sejak kartu iklan terakhir (bila ada) | ≥ 5 menit |
-| 6 | Batas kartu iklan per sesi koneksi | 2 |
+| 6 | Batas kartu iklan per sesi aplikasi (sejak aplikasi dibuka sampai ditutup) | 2 |
+| 7a | Kartu hanya sesudah pengguna menekan **Putus** pada sesi yang berlangsung minimal 30 detik. Koneksi gagal atau terputus sendiri tidak memicu kartu | tetap |
+| 7b | Layar cukup tinggi untuk kartu 300x250 (bila tidak, kartu tidak tampil) | tetap |
 | 7 | Persetujuan (consent) sudah diselesaikan bila diwajibkan | tetap |
 
 Perilaku tambahan:
@@ -165,7 +167,7 @@ Target pengunduh adalah orang tua. Namun mainan mobil dimainkan anak, jadi aplik
 | Fase | Isi | Kriteria selesai | Estimasi |
 |------|-----|------------------|----------|
 | **I-0. Keputusan & akun** | Jawab Bagian 9; buat akun AdMob; daftarkan aplikasi; siapkan kebijakan privasi | Keputusan tercatat; ID uji dan ID asli tersedia | 1–2 hari (sebagian di luar kode) |
-| **I-1. Fondasi tanpa SDK** | `AdsController`, `NoOpAdsController`, `AdGate` + tes unit, penyimpanan status hadiah (bila dipakai) | Semua aturan Bagian 4 lulus tes unit; aplikasi berjalan sama persis seperti sebelumnya | 1–2 hari |
+| **I-1. Fondasi tanpa SDK** (ditulis; menunggu tes dijalankan) | `AdsController`, `NoOpAdsController`, `AdGate` + tes unit, penyimpanan status hadiah (bila dipakai) | Semua aturan Bagian 4 lulus tes unit; aplikasi berjalan sama persis seperti sebelumnya | 1–2 hari |
 | **I-2. SDK, persetujuan, banner** | Dependensi SDK, UMP, `BannerSlot` di Pengaturan (mode lihat), ID dari `BuildConfig` | Banner uji tampil di Pengaturan; tidak tampil saat terhubung/mengedit; panel tidak melompat | 2–3 hari |
 | **I-3. Iklan hadiah** | Gerbang "Pilih gambar" memakai hadiah, callback hadiah, penyimpanan status (5.4), gerbang orang tua | Hadiah hanya diberikan setelah iklan selesai; tetap berfungsi bila iklan gagal | 2–3 hari |
 | **I-4. Kartu ringkasan sesi (iklan 300x250)** | Kartu overlay sesudah Putus, isi ringkasan sesi, di belakang feature flag | Memenuhi 3.2; tidak mengubah ukuran area kontrol; flag mati secara default | 2–3 hari |
