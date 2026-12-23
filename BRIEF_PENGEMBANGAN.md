@@ -4,7 +4,7 @@
 > Folder ini (`Remote Control Mainan Mobil`) adalah **penyimpanan utama** seluruh pengembangan: kode aplikasi, firmware Arduino, dan dokumentasi.
 > **Cakupan saat ini: hanya aplikasi Android.** Firmware ESP/Arduino bukan bagian pekerjaan ini; setiap pengembang ESP membuatnya sendiri mengikuti spesifikasi protokol di `docs/`. Pengembangan firmware (contoh) baru dipertimbangkan setelah aplikasi selesai.
 
-- Versi dokumen: 0.7 (toolchain dinaikkan agar mendukung JDK 25)
+- Versi dokumen: 0.8 (menambah rencana iklan sebagai dokumen terpisah)
 - Tanggal: 19 Desember 2026
 - Status: keputusan awal sudah dikonfirmasi (Bagian 11); firmware ESP ditunda dan diurus pihak lain; siap masuk Fase 0
 
@@ -179,6 +179,7 @@ Estimasi untuk 1 pengembang, bekerja paruh waktu–penuh; angka kasar dan akan d
 | **6. Pengaturan, profil & mode Edit** | Model JSON, profil (buat/pilih/duplikat/ganti nama/hapus), panel pengaturan, Edit/Save/Cancel, validasi karakter ganda | Perubahan hanya tersimpan setelah Save; tiap profil terpisah | 5–7 hari |
 | **7. Kustomisasi tampilan** | Tema gelap/terang, background (warna/gambar), drag & resize kontrol, posisi proporsional, pemilih bahasa | Layout dan bahasa bertahan setelah aplikasi ditutup | 5–6 hari |
 | **8. Uji & poles** | Uji di beberapa ukuran layar, uji lapangan, penanganan galat, ikon & nama aplikasi, APK rilis | APK siap pakai + checklist uji lulus | 4–5 hari |
+| **I. (Menyusul) Iklan** | Banner di Pengaturan, iklan hadiah, persetujuan (UMP). Rinci di [`docs/RENCANA_IKLAN.md`](docs/RENCANA_IKLAN.md). Dimulai setelah Fase 8; tidak pernah ada iklan di layar kontrol saat terhubung | Lihat dokumen iklan | ± 1–2 minggu |
 | **9. (Menyusul) Firmware contoh** | Contoh sketch ESP32/ESP8266/Arduino sesuai spesifikasi protokol | Dimulai hanya setelah Fase 8 selesai | — |
 
 Total kasar Fase 0–8: **± 5–7 minggu**. Karena firmware bukan bagian pekerjaan ini, pengujian koneksi memakai `MockTransport`, penerima TCP/serial di PC, atau perangkat ESP milik pengembang lain.
