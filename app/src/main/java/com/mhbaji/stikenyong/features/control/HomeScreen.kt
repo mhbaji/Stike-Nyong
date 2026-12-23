@@ -2,6 +2,9 @@ package com.mhbaji.stikenyong.features.control
 
 import android.bluetooth.BluetoothManager
 import android.net.ConnectivityManager
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.net.Uri
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
@@ -37,6 +40,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -82,11 +86,15 @@ import com.mhbaji.stikenyong.features.ads.AdUnits
 import com.mhbaji.stikenyong.features.ads.AdsController
 import com.mhbaji.stikenyong.features.ads.BannerSlot
 import com.mhbaji.stikenyong.features.ads.NoOpAdsController
+import com.mhbaji.stikenyong.features.ads.RewardState
+import com.mhbaji.stikenyong.features.ads.SharedPrefsRewardStore
+import com.mhbaji.stikenyong.features.ads.UnlockGalleryDialog
 import com.mhbaji.stikenyong.features.editor.DiscardChangesDialog
 import com.mhbaji.stikenyong.features.editor.ProfilePickerDialog
 import com.mhbaji.stikenyong.features.editor.SettingsDialog
 import com.mhbaji.stikenyong.ui.StikeNyongTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -146,6 +154,19 @@ fun HomeScreen() {
     val canSave = draft.commands.isValid && draft.name.isNotBlank()
     val hasChanges = draft != active || draftLanguage != appLanguage
 
+    // Gallery pictures are free when ads are off; otherwise one rewarded ad unlocks them for 24 hours.
+    val rewardState = remember { RewardState(SharedPrefsRewardStore(context)) }
+    var galleryRemainingMs by remember { mutableLongStateOf(rewardState.galleryRemainingMs()) }
+    var galleryUnlocked by remember { mutableStateOf(!BuildConfig.ADS_ENABLED || galleryRemainingMs > 0) }
+    var showUnlock by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            galleryRemainingMs = rewardState.galleryRemainingMs()
+            galleryUnlocked = !BuildConfig.ADS_ENABLED || galleryRemainingMs > 0
+            delay(30_000)
+        }
+    }
+
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         if (uri != null) {
             scope.launch {
@@ -155,6 +176,10 @@ fun HomeScreen() {
                 }
             }
         }
+    }
+
+    fun launchImagePicker() {
+        imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     }
 
     fun removeUnusedBackgrounds() {
@@ -236,12 +261,46 @@ fun HomeScreen() {
 
     BackHandler(enabled = editing) { cancelEdit() }
 
+    val galleryNote: String? = when {
+        !BuildConfig.ADS_ENABLED -> null
+        galleryUnlocked -> {
+            val minutes = (galleryRemainingMs / 60_000).toInt()
+            stringResource(R.string.gallery_unlocked_left, minutes / 60, minutes % 60)
+        }
+        else -> stringResource(R.string.gallery_locked_note)
+    }
+
     // Decided once each time Settings opens, so the panel never changes height while it is open.
     val showBanner = remember(showSettings) {
         showSettings && BuildConfig.ADS_ENABLED && adGate.canShowBanner(adContext)
     }
 
     StikeNyongTheme(darkTheme = shown.theme == ThemeMode.DARK) {
+        if (showUnlock) {
+            val activity = context.findActivity()
+            UnlockGalleryDialog(
+                canShowAd = status == ConnectionStatus.DISCONNECTED || status == ConnectionStatus.FAILED,
+                onWatchAd = { onUnavailable ->
+                    if (activity == null) {
+                        onUnavailable()
+                    } else {
+                        ads.showRewarded(
+                            activity = activity,
+                            onRewarded = {
+                                rewardState.grantGallery()
+                                galleryRemainingMs = rewardState.galleryRemainingMs()
+                                galleryUnlocked = true
+                                showUnlock = false
+                                launchImagePicker()
+                            },
+                            onUnavailable = onUnavailable,
+                        )
+                    }
+                },
+                onDismiss = { showUnlock = false },
+            )
+        }
+
         if (confirmDiscard) {
             DiscardChangesDialog(
                 onDiscard = ::finishEdit,
@@ -294,7 +353,11 @@ fun HomeScreen() {
         }
 
         val connectionSummary = connectionSummary(active.connection)
-        val background = shown.background
+        val background = if (shown.background.kind == BackgroundKind.IMAGE && !galleryUnlocked) {
+            shown.background.copy(kind = BackgroundKind.NONE)
+        } else {
+            shown.background
+        }
         val contentColor = when (background.kind) {
             BackgroundKind.COLOR -> if (Color(background.color).luminance() > 0.5f) Color.Black else Color.White
             BackgroundKind.IMAGE -> Color.White
@@ -414,9 +477,9 @@ fun HomeScreen() {
                     onChange = { draft = it },
                     language = if (editing) draftLanguage else appLanguage,
                     onLanguageChange = { draftLanguage = it },
-                    onPickImage = {
-                        imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    },
+                    onPickImage = { if (galleryUnlocked) launchImagePicker() else showUnlock = true },
+                    galleryLocked = !galleryUnlocked,
+                    galleryNote = galleryNote,
                     editing = editing,
                     canSave = canSave,
                     onEdit = ::startEdit,
@@ -494,6 +557,16 @@ private fun BackgroundLayer(background: Background, storage: BackgroundStorage) 
             }
         }
     }
+}
+
+/** The activity behind a Compose context, or null. */
+private fun Context.findActivity(): Activity? {
+    var current: Context? = this
+    while (current is ContextWrapper) {
+        if (current is Activity) return current
+        current = current.baseContext
+    }
+    return null
 }
 
 /** "en" or "id": the language the app is showing now. */

@@ -102,4 +102,16 @@
     <string name="failure_bluetooth_connect">Could not connect. Check the device is on, paired and nearby.</string>
     <string name="failure_link_lost">Connection lost.</string>
     <string name="failure_unknown">Could not connect.</string>
+    <string name="unlock_pictures">Unlock pictures</string>
+    <string name="gallery_locked_note">Using your own pictures needs a short ad. It unlocks them for 24 hours.</string>
+    <string name="gallery_unlocked_left">Pictures unlocked. %1$d h %2$d min left.</string>
+    <string name="unlock_title">Use your own pictures</string>
+    <string name="unlock_message">Watch a short ad to use pictures from your gallery as the background for 24 hours. Colours are always free.</string>
+    <string name="unlock_continue">Continue</string>
+    <string name="unlock_watch_ad">Watch ad</string>
+    <string name="unlock_disconnect_first">Disconnect from the car first, then try again. Ads are never shown while you are connected.</string>
+    <string name="unlock_ad_unavailable">No ad is available right now. Please try again in a moment.</string>
+    <string name="parent_check_message">Ask a parent. This opens an ad. What is %1$d × %2$d?</string>
+    <string name="parent_check_answer">Answer</string>
+    <string name="parent_check_wrong">That is not right. Here is a new question.</string>
 </resources>

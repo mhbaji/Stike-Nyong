@@ -70,6 +70,8 @@ fun SettingsDialog(
     language: String,
     onLanguageChange: (String) -> Unit,
     onPickImage: () -> Unit,
+    galleryLocked: Boolean,
+    galleryNote: String?,
     editing: Boolean,
     canSave: Boolean,
     onEdit: () -> Unit,
@@ -160,7 +162,9 @@ fun SettingsDialog(
                     ButtonsSection(draft, onChange)
 
                     SectionTitle(R.string.section_appearance)
-                    AppearanceSection(draft, onChange, language, onLanguageChange, onPickImage, editing, onEditLayout)
+                    AppearanceSection(
+                        draft, onChange, language, onLanguageChange, onPickImage, galleryLocked, galleryNote, editing, onEditLayout,
+                    )
                     }
                     // Read-only: swallow taps so nothing can be changed without pressing Edit.
                     if (!editing) {
@@ -296,6 +300,8 @@ private fun AppearanceSection(
     language: String,
     onLanguageChange: (String) -> Unit,
     onPickImage: () -> Unit,
+    galleryLocked: Boolean,
+    galleryNote: String?,
     editing: Boolean,
     onEditLayout: () -> Unit,
 ) {
@@ -353,15 +359,22 @@ private fun AppearanceSection(
             }
         }
 
-        BackgroundKind.IMAGE -> Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Button(onClick = onPickImage) { Text(stringResource(R.string.choose_image)) }
-            Text(
-                stringResource(if (draft.background.image.isBlank()) R.string.image_none else R.string.image_selected),
-                style = MaterialTheme.typography.bodySmall,
-            )
+        BackgroundKind.IMAGE -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Button(onClick = onPickImage) {
+                    Text(stringResource(if (galleryLocked) R.string.unlock_pictures else R.string.choose_image))
+                }
+                Text(
+                    stringResource(if (draft.background.image.isBlank()) R.string.image_none else R.string.image_selected),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            if (galleryNote != null) {
+                Text(galleryNote, style = MaterialTheme.typography.bodySmall)
+            }
         }
 
         BackgroundKind.NONE -> Unit

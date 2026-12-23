@@ -102,4 +102,16 @@
     <string name="failure_bluetooth_connect">Gagal terhubung. Pastikan perangkat menyala, sudah dipasangkan, dan dekat.</string>
     <string name="failure_link_lost">Koneksi terputus.</string>
     <string name="failure_unknown">Gagal terhubung.</string>
+    <string name="unlock_pictures">Buka gambar</string>
+    <string name="gallery_locked_note">Memakai gambar sendiri butuh satu iklan singkat. Gambar terbuka selama 24 jam.</string>
+    <string name="gallery_unlocked_left">Gambar terbuka. Sisa %1$d jam %2$d menit.</string>
+    <string name="unlock_title">Pakai gambar sendiri</string>
+    <string name="unlock_message">Tonton iklan singkat untuk memakai gambar dari galeri sebagai background selama 24 jam. Warna selalu gratis.</string>
+    <string name="unlock_continue">Lanjut</string>
+    <string name="unlock_watch_ad">Tonton iklan</string>
+    <string name="unlock_disconnect_first">Putuskan koneksi dari mobil dulu, lalu coba lagi. Iklan tidak pernah ditampilkan saat Anda terhubung.</string>
+    <string name="unlock_ad_unavailable">Belum ada iklan yang tersedia. Coba lagi sebentar lagi.</string>
+    <string name="parent_check_message">Tanya orang tua. Ini akan membuka iklan. Berapa %1$d × %2$d?</string>
+    <string name="parent_check_answer">Jawaban</string>
+    <string name="parent_check_wrong">Belum tepat. Ini pertanyaan baru.</string>
 </resources>
