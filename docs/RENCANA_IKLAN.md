@@ -1,9 +1,9 @@
 # Analisis & Rencana Pengembangan Iklan — "Stike Nyong"
 
-- Versi dokumen: 0.1
+- Versi dokumen: 0.2
 - Tanggal: 23 Desember 2026
 - Status: **rencana**. Belum ada kode iklan. Dikerjakan **setelah Fase 8** (uji & poles) selesai.
-- Bagian "Keputusan terbuka" (Bagian 9) perlu dijawab pemilik proyek sebelum Fase I-2.
+- Keputusan pemilik proyek (23 Des 2026): target pengunduh adalah **orang tua**; hadiah iklan = **background gambar dari galeri**; interstitial/kartu tetap direncanakan tetapi **berukuran kecil di tengah, bukan layar penuh** (lihat 3.2).
 
 ---
 
@@ -36,8 +36,8 @@
 |--------|-----------|---------|
 | **Banner adaptif kecil** di bawah panel Pengaturan (mode lihat) | **Ya, fase pertama** | Jauh dari tombol Edit/Simpan/Batal di bagian atas panel. |
 | **Iklan hadiah (rewarded)** | **Ya, fase kedua** | Pengguna memilih sendiri. Paling kecil risikonya. |
-| **Kartu kecil di layar utama saat tidak terhubung** | **Opsional, ditunda** | Lihat 3.2; berisiko menutupi kontrol yang ditaruh pengguna. |
-| **Interstitial** | **Opsional, paling akhir, mati secara default** | Lihat 3.3. |
+| **Kartu ringkasan sesi dengan iklan persegi sedang (300x250), kecil di tengah** | **Ya, fase I-4**, mati secara default | Pengganti interstitial layar penuh; lihat 3.2. |
+| Interstitial layar penuh | **Tidak dipakai** | Ukurannya tidak bisa diperkecil dan bertentangan dengan keputusan "bukan satu layar penuh". |
 | App open ad | **Tidak** | Muncul saat membuka aplikasi; bertentangan dengan tujuan "tidak mengganggu". |
 
 ## 3. Analisis kebijakan (koreksi atas saran awal)
@@ -53,12 +53,36 @@ Saran awal menyebut interstitial "setelah Putus" dan "setelah menyimpan pengatur
 ### 3.1 Banner di Pengaturan
 Aman bila: tinggi tetap (tidak membuat panel melompat), tidak berdekatan dengan tombol, hanya mode lihat.
 
-### 3.2 Kartu di layar utama saat tidak terhubung
-Masalah: area kontrol dihitung dari ruang yang tersisa, dan posisi kontrol milik pengguna bisa berada di mana saja. Kalau kartu mengurangi ruang, kontrol bergeser saat terhubung (reflow). Kalau kartu ditaruh di atas area kontrol (overlay), ia bisa menutup kontrol milik pengguna.
-Syarat bila tetap dibuat: overlay (tanpa mengubah ukuran), ada tombol tutup yang jelas, hilang otomatis saat mulai Menghubungkan, tidak muncul di mode Ubah, dan hanya sekali per sesi. **Ditunda sampai banner dan iklan hadiah terbukti berjalan baik.**
+### 3.2 Kartu kecil di tengah (pengganti interstitial)
 
-### 3.3 Interstitial
-Hanya dipertimbangkan sebagai titik transisi yang dipicu pengguna: **setelah menekan Putus** dengan jeda minimal beberapa menit antar iklan. **Tidak** setelah Simpan (pengguna masih di tengah tugas pengaturan). Dipasang di belakang tombol fitur (feature flag) yang **mati secara default**, diaktifkan hanya bila banner + hadiah belum cukup.
+**Fakta teknis:** iklan interstitial pada dasarnya selalu **layar penuh**; ukurannya tidak bisa diatur. Iklan kecil di tengah layar hanya bisa dibuat dengan format lain, yaitu **banner persegi sedang (Medium Rectangle, 300x250 dp)** atau iklan native dengan tata letak sendiri. Karena itu rencananya memakai banner persegi sedang di dalam sebuah kartu.
+
+**Bentuk kartu:** muncul di tengah layar utama sebagai lapisan (overlay) di atas tampilan, **tidak mengubah ukuran area kontrol**, dengan latar redup. Dipicu **hanya oleh aksi pengguna: sesudah menekan Putus**.
+
+**Isi kartu harus punya konten sungguhan, bukan hanya iklan.** Kebijakan AdMob melarang iklan di layar tanpa konten penerbit ("Google-served ads on screens without publisher-content", [Policy center](https://support.google.com/admob/answer/15697162)). Karena itu kartunya adalah **ringkasan sesi**: lama terhubung dan jumlah karakter terkirim (data sudah ada di `SendLog`/`ControlSession`), lalu iklan di bagian bawahnya.
+
+```
++--------------------------------+
+|  Sesi selesai                  |
+|  Terhubung 12 menit            |
+|  1.482 karakter terkirim       |
+|                                |
+|  +--------------------------+  |
+|  |  iklan 300 x 250         |  |
+|  +--------------------------+  |
+|          (jarak ≥ 24 dp)       |
+|           [ Tutup ]            |
++--------------------------------+
+```
+
+**Aturan penempatan:**
+- Tombol **Tutup** diberi jarak yang jelas dari iklan (tombol di dekat iklan dihitung pelanggaran) dan sudah aktif sejak awal, bukan ditunda.
+- Tinggi layar landscape ponsel hanya sekitar 360–420 dp; kartu 300x250 muat tetapi rapat. Bila ruang kurang (layar pendek), kartu **tidak ditampilkan**, bukan dipaksa muat.
+- Tidak muncul saat Menghubungkan/Terhubung, di mode Ubah, atau bila `AdGate` tidak mengizinkan. Tidak muncul saat aplikasi baru dibuka atau saat keluar aplikasi.
+- Iklan dimuat sebelum kartu ditampilkan. Bila belum siap atau gagal, kartu **tidak muncul sama sekali** (tidak ada kartu kosong).
+- Batas: sekali per sesi koneksi dan jeda minimal 5 menit (Bagian 4).
+
+Kartu yang sama bisa dipakai untuk "kartu saat tidak terhubung" bila nanti diperlukan, tetapi untuk sekarang hanya satu pemicu: sesudah Putus.
 
 ## 4. Aturan waktu (satu tempat, dapat diuji)
 
@@ -72,8 +96,8 @@ Iklan **boleh** hanya bila **semua** syarat ini benar:
 | 2 | Bukan mode Ubah tata letak | tetap |
 | 3 | Sudah lewat waktu tenang sejak aplikasi dibuka | 60 detik |
 | 4 | Sudah lewat waktu tenang sejak koneksi terakhir putus | 15 detik |
-| 5 | Jeda sejak iklan layar penuh terakhir (bila ada) | ≥ 5 menit |
-| 6 | Batas iklan layar penuh per sesi | 2 |
+| 5 | Jeda sejak kartu iklan terakhir (bila ada) | ≥ 5 menit |
+| 6 | Batas kartu iklan per sesi koneksi | 2 |
 | 7 | Persetujuan (consent) sudah diselesaikan bila diwajibkan | tetap |
 
 Perilaku tambahan:
@@ -105,13 +129,12 @@ Aplikasi hanya bergantung pada `AdsController`. Mematikan iklan = mengganti ke `
 - **Iklan hadiah:** tombol biasa di Pengaturan (mode lihat), misalnya "Tonton iklan untuk membuka ...". Hadiah diberikan hanya setelah SDK memanggil callback hadiah.
 - Tidak ada perubahan pada `ControlArea` atau `PlacedControl`.
 
-### 5.4 Apa yang dibuka oleh iklan hadiah (butuh keputusan, Bagian 9)
-Syarat: tidak boleh menahan fungsi inti (mengendalikan mobil, Wi-Fi/Bluetooth, mengatur karakter). Kandidat:
-- **A.** Profil tambahan di atas batas gratis (misalnya 3 profil gratis).
-- **B.** Background gambar dari galeri (warna tetap gratis), terbuka 24 jam per tonton atau selamanya.
-- **C.** Tidak ada hadiah; hanya banner.
-Disarankan A atau B, bukan keduanya sekaligus, agar mudah dijelaskan.
-Status hadiah disimpan di berkas pengaturan aplikasi (bukan di profil), dengan waktu kedaluwarsa bila memakai batas waktu.
+### 5.4 Hadiah iklan: background gambar (diputuskan)
+- Memilih background **warna** dan **bawaan** tetap gratis. Memilih **gambar dari galeri** membutuhkan hadiah.
+- Pilihan lama: gambar terbuka **selamanya** setelah sekali menonton, atau **24 jam**. Disarankan **selamanya** (sederhana, tidak terasa menghukum); bisa diganti lewat satu konstanta.
+- Gambar yang sudah dipilih sebelum fitur ini ada tetap dipakai (tidak dicabut).
+- Status hadiah disimpan di berkas pengaturan aplikasi (bukan di profil), sehingga berlaku untuk semua profil.
+- Tombol "Pilih gambar" di Pengaturan (mode Ubah) tampil dengan keterangan "Tonton iklan singkat untuk membuka" bila belum terbuka. Hadiah diberikan hanya setelah callback hadiah dari SDK. Bila iklan gagal dimuat, tombol memberi tahu dengan sopan dan tidak mengunci fitur selamanya.
 
 ### 5.5 Persetujuan dan privasi
 - Gunakan Google **User Messaging Platform (UMP)** untuk persetujuan di wilayah yang mewajibkan (EEA, Inggris, Swiss). Tanpa CMP, iklan di sana dibatasi. Sumber: [Policy center](https://support.google.com/admob/answer/15697162).
@@ -119,8 +142,13 @@ Status hadiah disimpan di berkas pengaturan aplikasi (bukan di profil), dengan w
 - Isi formulir **Data safety** dan deklarasi iklan di Play Console sesuai data yang dikumpulkan SDK.
 - Sediakan tombol "Pengaturan iklan/privasi" di Pengaturan (membuka ulang formulir UMP) bila UMP menyatakan wajib.
 
-### 5.6 Audiens anak (penting)
-Mainan mobil bisa menarik anak-anak. Jika audiens target mencakup anak di bawah 13 tahun (atau usia setempat), aturan **Families Policy / COPPA** berlaku: hanya jaringan iklan yang tersertifikasi, penandaan `tag_for_child_directed_treatment`, dan iklan hadiah/banner wajib sesuai. **Ini harus diputuskan sebelum membuat akun AdMob dan mengisi Play Console**, karena memengaruhi pilihan format dan pendapatan. Lihat Bagian 9.
+### 5.6 Audiens: orang tua yang mengunduh, anak yang mungkin memakai (diputuskan sebagian)
+Target pengunduh adalah orang tua. Namun mainan mobil dimainkan anak, jadi aplikasi ini bisa dianggap menyasar anak-anak. Yang dinilai Google Play adalah **untuk siapa aplikasi dirancang dan apakah menarik bagi anak**, bukan siapa yang menekan tombol unduh. Karena itu pilihan teknis yang aman dan murah dipakai sejak awal:
+
+- Isi **Target audience** di Play Console dengan jujur, dan jangan menandai aplikasi hanya untuk dewasa bila anak-anak jelas memakainya. Putusan akhir ada pada Anda, dan perlu dicek ke [Families Policy](https://support.google.com/googleplay/android-developer/answer/9893335) saat I-0; saya bukan penasihat hukum.
+- Pada `RequestConfiguration`: `setTagForChildDirectedTreatment(TRUE)`, `setTagForUnderAgeOfConsent(TRUE)`, dan `setMaxAdContentRating(G)`. Ini membuat iklan tidak dipersonalisasi dan konten dibatasi; pendapatan per tayangan lebih rendah, tetapi tidak perlu menangani persetujuan personalisasi dan risiko kebijakan jauh lebih kecil.
+- Konsekuensi: UMP (persetujuan) menjadi tidak banyak berperan; tetap diperiksa di I-2 apakah masih wajib.
+- Iklan hadiah dan kartu dibatasi oleh pengaturan di atas; **tidak ada** tautan keluar tanpa gerbang. Pertimbangkan **gerbang orang tua** sederhana (misalnya soal hitung) sebelum tombol "Tonton iklan", agar anak tidak memicunya sendiri.
 
 ## 6. Dampak ke arsitektur yang sudah ada
 
@@ -139,15 +167,15 @@ Mainan mobil bisa menarik anak-anak. Jika audiens target mencakup anak di bawah 
 | **I-0. Keputusan & akun** | Jawab Bagian 9; buat akun AdMob; daftarkan aplikasi; siapkan kebijakan privasi | Keputusan tercatat; ID uji dan ID asli tersedia | 1–2 hari (sebagian di luar kode) |
 | **I-1. Fondasi tanpa SDK** | `AdsController`, `NoOpAdsController`, `AdGate` + tes unit, penyimpanan status hadiah (bila dipakai) | Semua aturan Bagian 4 lulus tes unit; aplikasi berjalan sama persis seperti sebelumnya | 1–2 hari |
 | **I-2. SDK, persetujuan, banner** | Dependensi SDK, UMP, `BannerSlot` di Pengaturan (mode lihat), ID dari `BuildConfig` | Banner uji tampil di Pengaturan; tidak tampil saat terhubung/mengedit; panel tidak melompat | 2–3 hari |
-| **I-3. Iklan hadiah** | Tombol hadiah, callback hadiah, pembukaan fitur sesuai keputusan 5.4 | Hadiah hanya diberikan setelah iklan selesai; tetap berfungsi bila iklan gagal | 2–3 hari |
-| **I-4. (Opsional) Kartu utama / interstitial** | Hanya bila diputuskan; di belakang feature flag | Memenuhi 3.2 / 3.3; flag mati secara default | 2–3 hari |
+| **I-3. Iklan hadiah** | Gerbang "Pilih gambar" memakai hadiah, callback hadiah, penyimpanan status (5.4), gerbang orang tua | Hadiah hanya diberikan setelah iklan selesai; tetap berfungsi bila iklan gagal | 2–3 hari |
+| **I-4. Kartu ringkasan sesi (iklan 300x250)** | Kartu overlay sesudah Putus, isi ringkasan sesi, di belakang feature flag | Memenuhi 3.2; tidak mengubah ukuran area kontrol; flag mati secara default | 2–3 hari |
 | **I-5. Kepatuhan & rilis** | Data safety, deklarasi iklan, audiens, uji dengan ID asli (tanpa mengeklik iklan sendiri), APK rilis | Checklist Bagian 8 lulus | 2–3 hari |
 
 Total kasar I-0 sampai I-3: **± 1–2 minggu**.
 
 ## 8. Rencana pengujian
 
-**Tes unit (`AdGate`):** tidak tampil saat `CONNECTED`/`CONNECTING`; tampil hanya setelah waktu tenang; tidak tampil di mode Ubah tata letak; jeda dan batas per sesi untuk layar penuh; berhenti saat status berubah ke `CONNECTING`; consent belum selesai = tidak tampil.
+**Tes unit (`AdGate`):** tidak tampil saat `CONNECTED`/`CONNECTING`; tampil hanya setelah waktu tenang; tidak tampil di mode Ubah tata letak; jeda dan batas per sesi untuk kartu iklan; berhenti saat status berubah ke `CONNECTING`; consent belum selesai = tidak tampil.
 
 **Uji manual di perangkat (ID iklan uji):**
 1. Terhubung ke penerima (mock atau `docs/tools/receiver.py`): tidak ada permintaan iklan, tidak ada banner.
@@ -160,14 +188,19 @@ Total kasar I-0 sampai I-3: **± 1–2 minggu**.
 
 **Kepatuhan:** jalankan *Ad Inspector* AdMob; periksa Policy center AdMob setelah rilis; jangan pernah mengeklik iklan asli milik sendiri.
 
-## 9. Keputusan terbuka (perlu jawaban pemilik proyek)
+## 9. Keputusan
 
-1. **Audiens aplikasi:** apakah anak di bawah 13 tahun termasuk target? (menentukan Families Policy/COPPA, Bagian 5.6)
-2. **Hadiah iklan:** pilih A (profil tambahan), B (background gambar), atau C (tanpa hadiah)? Bila A, berapa profil gratis?
-3. **Interstitial dan kartu utama:** dilewati dulu (disarankan), atau tetap direncanakan sebagai fase I-4?
-4. **Opsi bebas iklan:** perlu pembelian sekali bayar untuk menghilangkan iklan (Play Billing) di versi berikutnya?
-5. **Kebijakan privasi:** di mana akan dihosting (halaman GitHub Pages dari repositori ini cukup)?
-6. **Akun AdMob/Play Console:** sudah punya, atau perlu dibuat dulu? (langkah di luar kode)
+**Sudah diputuskan (23 Des 2026):**
+1. Target pengunduh: orang tua (anak tetap mungkin memakai; lihat 5.6).
+2. Hadiah iklan: background gambar dari galeri.
+3. Iklan di tengah layar berukuran kecil, bukan layar penuh: dipenuhi dengan kartu ringkasan sesi + iklan 300x250 (3.2).
+
+**Masih terbuka:**
+1. Gambar yang terbuka: **selamanya** (disarankan) atau 24 jam per tonton?
+2. Perlu **gerbang orang tua** sebelum tombol "Tonton iklan"? (disarankan ya)
+3. Opsi bebas iklan lewat pembelian sekali bayar (Play Billing) di versi berikutnya?
+4. Kebijakan privasi akan dihosting di mana (GitHub Pages dari repositori ini cukup)?
+5. Akun AdMob dan Play Console: sudah ada, atau perlu dibuat dulu? (langkah di luar kode)
 
 ## 10. Risiko dan mitigasi
 
@@ -175,7 +208,8 @@ Total kasar I-0 sampai I-3: **± 1–2 minggu**.
 |--------|--------|----------|
 | Salah sentuh iklan saat mengendalikan | Mobil lepas kendali, ulasan buruk | Batas mutlak 1–5; `AdGate` diuji; tidak ada iklan di layar kontrol saat terhubung |
 | Pelanggaran kebijakan AdMob (interstitial, layout) | Iklan dibatasi atau akun ditangguhkan | Interstitial mati default; banner jauh dari tombol; tinggi tetap; cek Policy center |
-| Audiens anak tidak ditangani | Penolakan Play Store / sanksi | Putuskan Bagian 9 no. 1 sebelum I-0 |
+| Audiens anak tidak ditangani | Penolakan Play Store / sanksi | Konfigurasi 5.6 sejak I-2; cek Families Policy di I-0 |
+| Kartu 300x250 sempit di layar pendek | Kartu menutupi atau terpotong | Tidak ditampilkan bila ruang kurang |
 | SDK iklan menambah ukuran dan jeda | Aplikasi lebih berat | Uji jeda kirim (8.6); preload hanya saat tidak terhubung |
 | Pendapatan kecil (aplikasi niche) | Upaya tidak sebanding | Mulai dari banner + hadiah saja; evaluasi sebelum menambah format |
 | Perubahan SDK/kebijakan | Kode usang | Kunci versi; cek release notes saat I-2 dan sebelum rilis |
@@ -184,5 +218,6 @@ Total kasar I-0 sampai I-3: **± 1–2 minggu**.
 
 - I-1: `Add ads abstraction and AdGate rules with unit tests`
 - I-2: `Add consent flow and settings banner behind AdGate`
-- I-3: `Add rewarded ad unlock`
+- I-3: `Add rewarded ad unlock for gallery backgrounds`
+- I-4: `Add session summary card with small ad after disconnect`
 - I-5: `Prepare release with ads configuration`
