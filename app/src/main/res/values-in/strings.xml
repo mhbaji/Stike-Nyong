@@ -118,4 +118,7 @@
     <string name="session_duration">Lama terhubung: %1$s</string>
     <string name="session_commands">Perintah terkirim: %1$d</string>
     <string name="picture_failed">Gambar itu tidak bisa dibaca. Coba gambar lain.</string>
+    <string name="adjust_picture">Atur gambar</string>
+    <string name="adjust_hint">Geser untuk memindahkan gambar. Cubit untuk memperbesar atau memperkecil.</string>
+    <string name="picture_reset">Atur ulang</string>
 </resources>

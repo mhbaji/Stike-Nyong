@@ -48,6 +48,9 @@ object ProfileJson {
                 put("kind", profile.background.kind.name)
                 put("color", profile.background.color)
                 put("image", profile.background.image)
+                put("scale", profile.background.scale.toDouble())
+                put("offsetX", profile.background.offsetX.toDouble())
+                put("offsetY", profile.background.offsetY.toDouble())
             },
         )
         put(
@@ -111,6 +114,12 @@ object ProfileJson {
                 kind = backgroundJson.optEnum("kind", BackgroundKind.NONE),
                 color = backgroundJson.optLong("color", Background.DEFAULT_COLOR),
                 image = backgroundJson.optString("image", ""),
+                scale = backgroundJson.optDouble("scale", 1.0).toFloat()
+                    .coerceIn(Background.MIN_SCALE, Background.MAX_SCALE),
+                offsetX = backgroundJson.optDouble("offsetX", 0.0).toFloat()
+                    .coerceIn(-Background.MAX_OFFSET, Background.MAX_OFFSET),
+                offsetY = backgroundJson.optDouble("offsetY", 0.0).toFloat()
+                    .coerceIn(-Background.MAX_OFFSET, Background.MAX_OFFSET),
             )
         }
 

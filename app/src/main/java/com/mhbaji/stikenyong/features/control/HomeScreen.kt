@@ -50,6 +50,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -150,6 +152,7 @@ fun HomeScreen() {
     var draftLanguage by remember { mutableStateOf(appLanguage) }
     var showSettings by remember { mutableStateOf(false) }
     var layoutMode by remember { mutableStateOf(false) }
+    var pictureMode by remember { mutableStateOf(false) }
     var showProfiles by remember { mutableStateOf(false) }
     var showLog by remember { mutableStateOf(false) }
     var confirmDiscard by remember { mutableStateOf(false) }
@@ -262,11 +265,13 @@ fun HomeScreen() {
         draftLanguage = appLanguage
         editing = true
         layoutMode = false
+        pictureMode = false
     }
 
     fun finishEdit() {
         editing = false
         layoutMode = false
+        pictureMode = false
         showSettings = false
         confirmDiscard = false
         removeUnusedBackgrounds()
@@ -442,6 +447,7 @@ fun HomeScreen() {
                         OutlinedButton(
                             onClick = {
                                 layoutMode = false
+                                pictureMode = false
                                 showSettings = true
                             },
                         ) { Text(stringResource(R.string.settings)) }
@@ -516,8 +522,22 @@ fun HomeScreen() {
                         showSettings = false
                         layoutMode = true
                     },
+                    onAdjustPicture = {
+                        showSettings = false
+                        pictureMode = true
+                    },
                     onClose = { if (editing) cancelEdit() else showSettings = false },
                     bannerSlot = if (showBanner) ({ BannerSlot(AdUnits.SETTINGS_BANNER) }) else null,
+                )
+            }
+            if (editing && pictureMode) {
+                PictureAdjustOverlay(
+                    background = draft.background,
+                    onChange = { draft = draft.copy(background = it) },
+                    onDone = {
+                        pictureMode = false
+                        showSettings = true
+                    },
                 )
             }
             sessionSummary?.let { SessionCard(it, onClose = { sessionSummary = null }) }
@@ -575,12 +595,19 @@ private fun BackgroundLayer(background: Background, storage: BackgroundStorage) 
                 value = withContext(Dispatchers.IO) { storage.load(background.image)?.asImageBitmap() }
             }
             bitmap?.let {
-                Image(
-                    bitmap = it,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                Box(Modifier.fillMaxSize().clipToBounds()) {
+                    Image(
+                        bitmap = it,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize().graphicsLayer {
+                            scaleX = background.scale
+                            scaleY = background.scale
+                            translationX = background.offsetX * size.width
+                            translationY = background.offsetY * size.height
+                        },
+                    )
+                }
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
             }
         }

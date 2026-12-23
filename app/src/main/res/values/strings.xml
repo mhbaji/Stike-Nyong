@@ -118,4 +118,7 @@
     <string name="session_duration">Time connected: %1$s</string>
     <string name="session_commands">Commands sent: %1$d</string>
     <string name="picture_failed">Could not read that picture. Please try another one.</string>
+    <string name="adjust_picture">Adjust picture</string>
+    <string name="adjust_hint">Drag to move the picture. Pinch to make it bigger or smaller.</string>
+    <string name="picture_reset">Reset</string>
 </resources>

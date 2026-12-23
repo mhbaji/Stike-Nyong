@@ -78,6 +78,7 @@ fun SettingsDialog(
     onSave: () -> Unit,
     onCancel: () -> Unit,
     onEditLayout: () -> Unit,
+    onAdjustPicture: () -> Unit,
     onClose: () -> Unit,
     bannerSlot: (@Composable () -> Unit)? = null,
 ) {
@@ -163,7 +164,7 @@ fun SettingsDialog(
 
                     SectionTitle(R.string.section_appearance)
                     AppearanceSection(
-                        draft, onChange, language, onLanguageChange, onPickImage, galleryLocked, galleryNote, editing, onEditLayout,
+                        draft, onChange, language, onLanguageChange, onPickImage, galleryLocked, galleryNote, editing, onEditLayout, onAdjustPicture,
                     )
                     }
                     // Read-only: swallow taps so nothing can be changed without pressing Edit.
@@ -304,6 +305,7 @@ private fun AppearanceSection(
     galleryNote: String?,
     editing: Boolean,
     onEditLayout: () -> Unit,
+    onAdjustPicture: () -> Unit,
 ) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.setting_theme))
@@ -360,13 +362,17 @@ private fun AppearanceSection(
         }
 
         BackgroundKind.IMAGE -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Button(onClick = onPickImage) {
                     Text(stringResource(if (galleryLocked) R.string.unlock_pictures else R.string.choose_image))
                 }
+                OutlinedButton(
+                    onClick = onAdjustPicture,
+                    enabled = editing && draft.background.image.isNotBlank(),
+                ) { Text(stringResource(R.string.adjust_picture)) }
                 Text(
                     stringResource(if (draft.background.image.isBlank()) R.string.image_none else R.string.image_selected),
                     style = MaterialTheme.typography.bodySmall,
