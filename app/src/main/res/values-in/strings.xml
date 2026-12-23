@@ -91,4 +91,15 @@
     <string name="indicator_test">Koneksi uji (tidak ada yang dikirim keluar)</string>
     <string name="settings_view_hint">Ini pengaturan saat ini. Tekan Ubah untuk mengubahnya.</string>
     <string name="edit_layout">Ubah tata letak</string>
+    <string name="failure_no_wifi">Ponsel tidak terhubung ke Wi-Fi. Masuk dulu ke jaringan Wi-Fi mobil.</string>
+    <string name="failure_host_not_found">Alamat tidak ditemukan. Periksa alamatnya.</string>
+    <string name="failure_timeout">Tidak ada jawaban. Periksa alamat dan pastikan mobil menyala.</string>
+    <string name="failure_refused">Mobil menolak koneksi. Periksa port dan TCP/UDP.</string>
+    <string name="failure_unreachable">Mobil tidak terjangkau. Periksa Wi-Fi dan alamatnya.</string>
+    <string name="failure_no_bluetooth">Ponsel ini tidak punya Bluetooth.</string>
+    <string name="failure_bluetooth_off">Bluetooth mati. Nyalakan lalu coba lagi.</string>
+    <string name="failure_bluetooth_permission">Izin Bluetooth diperlukan. Izinkan di pengaturan ponsel.</string>
+    <string name="failure_bluetooth_connect">Gagal terhubung. Pastikan perangkat menyala, sudah dipasangkan, dan dekat.</string>
+    <string name="failure_link_lost">Koneksi terputus.</string>
+    <string name="failure_unknown">Gagal terhubung.</string>
 </resources>

@@ -62,6 +62,15 @@ class WifiTransport(
         }
     }
 
+    override fun classify(error: Exception): ConnectionFailure {
+        val reason = super.classify(error)
+        val noRoute = reason == ConnectionFailure.TIMEOUT ||
+            reason == ConnectionFailure.UNREACHABLE ||
+            reason == ConnectionFailure.HOST_NOT_FOUND
+        // With a connectivity manager, no Wi-Fi network at all is the most likely cause.
+        return if (noRoute && connectivityManager != null && wifiNetwork() == null) ConnectionFailure.NO_WIFI else reason
+    }
+
     private fun resolve(network: Network?): InetAddress =
         network?.getByName(config.host) ?: InetAddress.getByName(config.host)
 

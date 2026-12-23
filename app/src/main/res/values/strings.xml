@@ -91,4 +91,15 @@
     <string name="indicator_test">Test connection (nothing is sent out)</string>
     <string name="settings_view_hint">These are the current settings. Tap Edit to change them.</string>
     <string name="edit_layout">Edit layout</string>
+    <string name="failure_no_wifi">The phone is not on Wi-Fi. Join the car\'s Wi-Fi network first.</string>
+    <string name="failure_host_not_found">Address not found. Check the address.</string>
+    <string name="failure_timeout">No answer. Check the address and that the car is switched on.</string>
+    <string name="failure_refused">The car refused the connection. Check the port and TCP/UDP.</string>
+    <string name="failure_unreachable">Cannot reach the car. Check the Wi-Fi and the address.</string>
+    <string name="failure_no_bluetooth">This phone has no Bluetooth.</string>
+    <string name="failure_bluetooth_off">Bluetooth is off. Turn it on and try again.</string>
+    <string name="failure_bluetooth_permission">Bluetooth permission is needed. Allow it in the phone settings.</string>
+    <string name="failure_bluetooth_connect">Could not connect. Check the device is on, paired and nearby.</string>
+    <string name="failure_link_lost">Connection lost.</string>
+    <string name="failure_unknown">Could not connect.</string>
 </resources>

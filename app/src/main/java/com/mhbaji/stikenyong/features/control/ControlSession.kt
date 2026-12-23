@@ -9,6 +9,7 @@ import com.mhbaji.stikenyong.core.protocol.Steering
 import com.mhbaji.stikenyong.core.protocol.Throttle
 import com.mhbaji.stikenyong.core.transport.BluetoothTransport
 import com.mhbaji.stikenyong.core.transport.ConnectionConfig
+import com.mhbaji.stikenyong.core.transport.ConnectionFailure
 import com.mhbaji.stikenyong.core.transport.ConnectionStatus
 import com.mhbaji.stikenyong.core.transport.LoggingTransport
 import com.mhbaji.stikenyong.core.transport.MockTransport
@@ -36,6 +37,9 @@ class ControlSession(
     private val _status = MutableStateFlow(ConnectionStatus.DISCONNECTED)
     val status: StateFlow<ConnectionStatus> = _status.asStateFlow()
 
+    private val _failure = MutableStateFlow<ConnectionFailure?>(null)
+    val failure: StateFlow<ConnectionFailure?> = _failure.asStateFlow()
+
     private val _state = MutableStateFlow(ControlState())
     val state: StateFlow<ControlState> = _state.asStateFlow()
 
@@ -58,6 +62,7 @@ class ControlSession(
 
         statusJob = scope.launch {
             link.status.collect { status ->
+                _failure.value = if (status == ConnectionStatus.FAILED) link.failure.value else null
                 _status.value = status
                 when (status) {
                     ConnectionStatus.CONNECTED -> sender.start()

@@ -4,7 +4,7 @@
 > Folder ini (`Remote Control Mainan Mobil`) adalah **penyimpanan utama** seluruh pengembangan: kode aplikasi, firmware Arduino, dan dokumentasi.
 > **Cakupan saat ini: hanya aplikasi Android.** Firmware ESP/Arduino bukan bagian pekerjaan ini; setiap pengembang ESP membuatnya sendiri mengikuti spesifikasi protokol di `docs/`. Pengembangan firmware (contoh) baru dipertimbangkan setelah aplikasi selesai.
 
-- Versi dokumen: 0.8 (menambah rencana iklan sebagai dokumen terpisah)
+- Versi dokumen: 0.9 (Fase 8: alasan gagal koneksi, layar tetap menyala, build rilis; panduan uji di `docs/UJI_DAN_RILIS.md`)
 - Tanggal: 19 Desember 2026
 - Status: keputusan awal sudah dikonfirmasi (Bagian 11); firmware ESP ditunda dan diurus pihak lain; siap masuk Fase 0
 

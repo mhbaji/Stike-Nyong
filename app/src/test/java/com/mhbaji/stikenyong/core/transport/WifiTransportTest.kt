@@ -52,6 +52,17 @@ class WifiTransportTest {
     }
 
     @Test
+    fun refusedConnectionSaysWhy() = runBlocking {
+        val closedPort = ServerSocket(0).use { it.localPort }
+        val transport = WifiTransport(scope, ConnectionConfig.Wifi("127.0.0.1", closedPort), null)
+
+        transport.connect()
+        transport.waitFor(ConnectionStatus.FAILED)
+
+        assertEquals(ConnectionFailure.REFUSED, transport.failure.value)
+    }
+
+    @Test
     fun udpSendsOneDatagramPerWrite() = runBlocking {
         DatagramSocket(0).use { server ->
             server.soTimeout = 5000

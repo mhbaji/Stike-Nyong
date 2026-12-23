@@ -50,6 +50,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
@@ -59,6 +61,7 @@ import androidx.lifecycle.LifecycleOwner
 import com.mhbaji.stikenyong.R
 import com.mhbaji.stikenyong.core.protocol.Action
 import com.mhbaji.stikenyong.core.protocol.AxisMapping
+import com.mhbaji.stikenyong.core.transport.ConnectionFailure
 import com.mhbaji.stikenyong.core.transport.ConnectionStatus
 import com.mhbaji.stikenyong.data.profiles.Background
 import com.mhbaji.stikenyong.data.profiles.BackgroundKind
@@ -106,6 +109,7 @@ fun HomeScreen() {
     val status by session.status.collectAsState()
     val log by session.log.lines.collectAsState()
     val state by session.state.collectAsState()
+    val failure by session.failure.collectAsState()
 
     var steeringAxis by remember { mutableFloatStateOf(0f) }
     var throttleAxis by remember { mutableFloatStateOf(0f) }
@@ -151,6 +155,13 @@ fun HomeScreen() {
             steeringAxis = 0f
             throttleAxis = 0f
         }
+    }
+
+    // Keep the screen awake while connected: a screen that times out would drop the controls.
+    val view = LocalView.current
+    DisposableEffect(status == ConnectionStatus.CONNECTED) {
+        view.keepScreenOn = status == ConnectionStatus.CONNECTED
+        onDispose { view.keepScreenOn = false }
     }
 
     // Tidy up pictures left over from earlier edits.
@@ -284,7 +295,7 @@ fun HomeScreen() {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        StatusIndicator(status, connectionSummary)
+                        StatusIndicator(status, connectionSummary, failure, Modifier.weight(4f, fill = false))
                         Button(
                             enabled = !editing,
                             onClick = {
@@ -464,6 +475,20 @@ private fun currentLanguage(): String {
     return if (code == "id" || code == "in") "id" else "en"
 }
 
+private fun failureText(failure: ConnectionFailure): Int = when (failure) {
+    ConnectionFailure.NO_WIFI -> R.string.failure_no_wifi
+    ConnectionFailure.HOST_NOT_FOUND -> R.string.failure_host_not_found
+    ConnectionFailure.TIMEOUT -> R.string.failure_timeout
+    ConnectionFailure.REFUSED -> R.string.failure_refused
+    ConnectionFailure.UNREACHABLE -> R.string.failure_unreachable
+    ConnectionFailure.NO_BLUETOOTH -> R.string.failure_no_bluetooth
+    ConnectionFailure.BLUETOOTH_OFF -> R.string.failure_bluetooth_off
+    ConnectionFailure.BLUETOOTH_PERMISSION -> R.string.failure_bluetooth_permission
+    ConnectionFailure.BLUETOOTH_CONNECT -> R.string.failure_bluetooth_connect
+    ConnectionFailure.LINK_LOST -> R.string.failure_link_lost
+    ConnectionFailure.UNKNOWN -> R.string.failure_unknown
+}
+
 /** One line saying how this profile connects and to what: "Wi-Fi · 192.168.4.1:8888 (TCP)" or "Bluetooth · HC-05". */
 @Composable
 private fun connectionSummary(settings: ConnectionSettings): String = when (settings.type) {
@@ -483,18 +508,37 @@ private fun connectionSummary(settings: ConnectionSettings): String = when (sett
 }
 
 @Composable
-private fun StatusIndicator(status: ConnectionStatus, summary: String) {
+private fun StatusIndicator(
+    status: ConnectionStatus,
+    summary: String,
+    failure: ConnectionFailure?,
+    modifier: Modifier = Modifier,
+) {
     val (color, labelRes) = when (status) {
         ConnectionStatus.CONNECTED -> Color(0xFF4CAF50) to R.string.status_connected
         ConnectionStatus.CONNECTING -> Color(0xFFFFC107) to R.string.status_connecting
         ConnectionStatus.FAILED -> Color(0xFFF44336) to R.string.status_failed
         ConnectionStatus.DISCONNECTED -> MaterialTheme.colorScheme.outline to R.string.status_disconnected
     }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         Box(modifier = Modifier.size(14.dp).clip(CircleShape).background(color))
         Column {
-            Text(stringResource(labelRes))
-            Text(summary, style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (status == ConnectionStatus.FAILED && failure != null) {
+                Text(
+                    text = stringResource(failureText(failure)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } else {
+                Text(summary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }

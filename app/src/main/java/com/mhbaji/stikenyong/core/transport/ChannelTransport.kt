@@ -10,6 +10,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 
 /**
  * Shared behaviour for links that write bytes from a background thread.
@@ -24,11 +28,17 @@ abstract class ChannelTransport(private val scope: CoroutineScope) : Transport {
     private val _status = MutableStateFlow(ConnectionStatus.DISCONNECTED)
     override val status: StateFlow<ConnectionStatus> = _status.asStateFlow()
 
+    private val _failure = MutableStateFlow<ConnectionFailure?>(null)
+    override val failure: StateFlow<ConnectionFailure?> = _failure.asStateFlow()
+
     private var job: Job? = null
     private var outbox = newOutbox()
 
     @Volatile
     private var closedByUser = false
+
+    @Volatile
+    private var wasConnected = false
 
     /** Open the link, call [markConnected], then write each item of [box] until it is closed. */
     protected abstract suspend fun run(box: Channel<ByteArray>)
@@ -36,13 +46,30 @@ abstract class ChannelTransport(private val scope: CoroutineScope) : Transport {
     /** Called when the user disconnects while still connecting; unblock a blocking connect here. */
     protected open fun abortConnecting() {}
 
+    /** Turns an error into a reason the user can act on. Subclasses refine this. */
+    protected open fun classify(error: Exception): ConnectionFailure = when (error) {
+        is UnknownHostException -> ConnectionFailure.HOST_NOT_FOUND
+        is SocketTimeoutException -> ConnectionFailure.TIMEOUT
+        is NoRouteToHostException -> ConnectionFailure.UNREACHABLE
+        is ConnectException ->
+            if (error.message?.contains("refused", ignoreCase = true) == true) {
+                ConnectionFailure.REFUSED
+            } else {
+                ConnectionFailure.UNREACHABLE
+            }
+        else -> ConnectionFailure.UNKNOWN
+    }
+
     protected fun markConnected() {
+        wasConnected = true
         _status.value = ConnectionStatus.CONNECTED
     }
 
     override fun connect() {
         if (job?.isActive == true) return
         closedByUser = false
+        wasConnected = false
+        _failure.value = null
         val box = newOutbox()
         outbox = box
         _status.value = ConnectionStatus.CONNECTING
@@ -54,7 +81,12 @@ abstract class ChannelTransport(private val scope: CoroutineScope) : Transport {
                 _status.value = ConnectionStatus.DISCONNECTED
                 throw e
             } catch (e: Exception) {
-                _status.value = if (closedByUser) ConnectionStatus.DISCONNECTED else ConnectionStatus.FAILED
+                if (closedByUser) {
+                    _status.value = ConnectionStatus.DISCONNECTED
+                } else {
+                    _failure.value = if (wasConnected) ConnectionFailure.LINK_LOST else classify(e)
+                    _status.value = ConnectionStatus.FAILED
+                }
             } finally {
                 box.close()
             }

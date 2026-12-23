@@ -42,6 +42,13 @@ class BluetoothTransport(
         }
     }
 
+    override fun classify(error: Exception): ConnectionFailure = when {
+        adapter == null -> ConnectionFailure.NO_BLUETOOTH
+        error is SecurityException -> ConnectionFailure.BLUETOOTH_PERMISSION
+        !adapter.isEnabled -> ConnectionFailure.BLUETOOTH_OFF
+        else -> ConnectionFailure.BLUETOOTH_CONNECT
+    }
+
     /** Closing the socket makes a blocking connect() stop at once. */
     override fun abortConnecting() {
         runCatching { rfcommSocket?.close() }

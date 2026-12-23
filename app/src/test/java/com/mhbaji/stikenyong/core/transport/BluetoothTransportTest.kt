@@ -22,6 +22,7 @@ class BluetoothTransportTest {
 
         withTimeout(5000) { transport.status.first { it == ConnectionStatus.FAILED } }
         assertFalse(transport.send("F".toByteArray()))
+        org.junit.Assert.assertEquals(ConnectionFailure.NO_BLUETOOTH, transport.failure.value)
         scope.cancel()
     }
 }
