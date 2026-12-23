@@ -1,6 +1,6 @@
 # Analisis & Rencana Pengembangan Iklan — "Stike Nyong"
 
-- Versi dokumen: 0.5 (Fase I-1 selesai ditulis; draf kebijakan privasi di `docs/privacy.md`)
+- Versi dokumen: 0.6 (Fase I-1 dan I-2 ditulis; draf kebijakan privasi di `docs/privacy.md`)
 - Tanggal: 23 Desember 2026
 - Status: **rencana**. Belum ada kode iklan. Dikerjakan **setelah Fase 8** (uji & poles) selesai.
 - Keputusan pemilik proyek (23 Des 2026): target pengunduh adalah **orang tua**; hadiah iklan = **background gambar dari galeri**; interstitial/kartu tetap direncanakan tetapi **berukuran kecil di tengah, bukan layar penuh** (lihat 3.2).
@@ -168,7 +168,7 @@ Target pengunduh adalah orang tua. Namun mainan mobil dimainkan anak, jadi aplik
 |------|-----|------------------|----------|
 | **I-0. Keputusan & akun** | Jawab Bagian 9; buat akun AdMob; daftarkan aplikasi; siapkan kebijakan privasi | Keputusan tercatat; ID uji dan ID asli tersedia | 1–2 hari (sebagian di luar kode) |
 | **I-1. Fondasi tanpa SDK** (ditulis; menunggu tes dijalankan) | `AdsController`, `NoOpAdsController`, `AdGate` + tes unit, penyimpanan status hadiah (bila dipakai) | Semua aturan Bagian 4 lulus tes unit; aplikasi berjalan sama persis seperti sebelumnya | 1–2 hari |
-| **I-2. SDK, persetujuan, banner** | Dependensi SDK, UMP, `BannerSlot` di Pengaturan (mode lihat), ID dari `BuildConfig` | Banner uji tampil di Pengaturan; tidak tampil saat terhubung/mengedit; panel tidak melompat | 2–3 hari |
+| **I-2. SDK, persetujuan, banner** (ditulis; menunggu uji di perangkat) | Dependensi SDK, UMP, `BannerSlot` di Pengaturan (mode lihat), ID dari `BuildConfig` | Banner uji tampil di Pengaturan; tidak tampil saat terhubung/mengedit; panel tidak melompat | 2–3 hari |
 | **I-3. Iklan hadiah** | Gerbang "Pilih gambar" memakai hadiah, callback hadiah, penyimpanan status (5.4), gerbang orang tua | Hadiah hanya diberikan setelah iklan selesai; tetap berfungsi bila iklan gagal | 2–3 hari |
 | **I-4. Kartu ringkasan sesi (iklan 300x250)** | Kartu overlay sesudah Putus, isi ringkasan sesi, di belakang feature flag | Memenuhi 3.2; tidak mengubah ukuran area kontrol; flag mati secara default | 2–3 hari |
 | **I-5. Kepatuhan & rilis** | Data safety, deklarasi iklan, audiens, uji dengan ID asli (tanpa mengeklik iklan sendiri), APK rilis | Checklist Bagian 8 lulus | 2–3 hari |
@@ -224,3 +224,11 @@ Total kasar I-0 sampai I-3: **± 1–2 minggu**.
 - I-3: `Add rewarded ad unlock for gallery backgrounds`
 - I-4: `Add session summary card with small ad after disconnect`
 - I-5: `Prepare release with ads configuration`
+
+## 12. Catatan implementasi I-2 (23 Des 2026)
+
+- **SDK:** `com.google.android.gms:play-services-ads:25.6.0` (SDK klasik). Dokumentasi resmi menyebut SDK klasik berstatus pemeliharaan dan menganjurkan GMA Next-Gen SDK ([Quick start](https://developers.google.com/admob/android/quick-start)). Dipilih SDK klasik dulu karena API-nya sudah mapan; migrasi ke Next-Gen dijadwalkan sebelum SDK klasik dihentikan, dan hanya menyentuh `AdMobAdsController` dan `BannerSlot` berkat antarmuka `AdsController`.
+- **ID iklan:** debug memakai ID uji Google. Release membaca `admob.appId`, `admob.banner.settings`, `admob.banner.card`, `admob.reward.gallery` dari `local.properties` (tidak masuk git). Build rilis **gagal** bila salah satu kunci kosong, agar iklan uji tidak ikut terbit. Matikan iklan saat pengembangan dengan `ads.enabled=false` di `local.properties`.
+- **Anak:** setiap permintaan iklan memakai `tagForChildDirectedTreatment=TRUE`, `tagForUnderAgeOfConsent=TRUE`, dan rating konten maksimal G. Izin `AD_ID` dihapus dari manifes.
+- **Persetujuan (UMP):** belum dipasang, karena semua permintaan sudah tanpa personalisasi. Periksa **Policy center** AdMob setelah rilis; bila AdMob meminta CMP, UMP ditambahkan sebelum fase I-5 selesai.
+- **Banner:** `BannerSlot` (banner adaptif, tinggi dicadangkan sejak awal) tampil di bawah panel Pengaturan hanya bila `AdGate` mengizinkan saat panel dibuka, dan tidak pada mode Ubah. SDK dimulai hanya saat tidak ada koneksi.

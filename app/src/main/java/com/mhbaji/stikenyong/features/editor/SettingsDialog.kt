@@ -77,6 +77,7 @@ fun SettingsDialog(
     onCancel: () -> Unit,
     onEditLayout: () -> Unit,
     onClose: () -> Unit,
+    bannerSlot: (@Composable () -> Unit)? = null,
 ) {
     // Drawn over the main screen instead of in a separate window, so closing it can never leave a window behind.
     BackHandler(onBack = onClose)
@@ -166,6 +167,10 @@ fun SettingsDialog(
                         Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { } })
                     }
                     }
+                }
+                // The ad sits at the bottom, far from Edit / Save / Cancel, and never while editing.
+                if (!editing && bannerSlot != null) {
+                    Box(Modifier.padding(top = 8.dp)) { bannerSlot() }
                 }
             }
         }

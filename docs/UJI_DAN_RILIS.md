@@ -102,6 +102,19 @@ keyPassword=...
 
 `storeFile` dibaca relatif terhadap root proyek.
 
+### 7.2b ID iklan (AdMob)
+
+Build rilis membaca ID iklan dari `local.properties` (tidak masuk git) dan **gagal** bila ada yang kosong:
+
+```
+admob.appId=ca-app-pub-xxxxxxxxxxxxxxxx~yyyyyyyyyy
+admob.banner.settings=ca-app-pub-xxxxxxxxxxxxxxxx/zzzzzzzzzz
+admob.banner.card=ca-app-pub-xxxxxxxxxxxxxxxx/zzzzzzzzzz
+admob.reward.gallery=ca-app-pub-xxxxxxxxxxxxxxxx/zzzzzzzzzz
+```
+
+Build debug selalu memakai ID uji Google. Tambahkan `ads.enabled=false` untuk mematikan iklan sama sekali.
+
 ### 7.3 Build
 
 - Android Studio: **Build > Generate Signed App Bundle / APK**, atau

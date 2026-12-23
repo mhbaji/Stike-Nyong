@@ -3,6 +3,7 @@ package com.mhbaji.stikenyong.features.control
 import android.bluetooth.BluetoothManager
 import android.net.ConnectivityManager
 import android.net.Uri
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -58,6 +59,7 @@ import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
+import com.mhbaji.stikenyong.BuildConfig
 import com.mhbaji.stikenyong.R
 import com.mhbaji.stikenyong.core.protocol.Action
 import com.mhbaji.stikenyong.core.protocol.AxisMapping
@@ -73,6 +75,13 @@ import com.mhbaji.stikenyong.data.profiles.ProfileRepository
 import com.mhbaji.stikenyong.data.profiles.ThemeMode
 import com.mhbaji.stikenyong.data.settings.ConnectionSettings
 import com.mhbaji.stikenyong.data.settings.ConnectionType
+import com.mhbaji.stikenyong.features.ads.AdContext
+import com.mhbaji.stikenyong.features.ads.AdGate
+import com.mhbaji.stikenyong.features.ads.AdMobAdsController
+import com.mhbaji.stikenyong.features.ads.AdUnits
+import com.mhbaji.stikenyong.features.ads.AdsController
+import com.mhbaji.stikenyong.features.ads.BannerSlot
+import com.mhbaji.stikenyong.features.ads.NoOpAdsController
 import com.mhbaji.stikenyong.features.editor.DiscardChangesDialog
 import com.mhbaji.stikenyong.features.editor.ProfilePickerDialog
 import com.mhbaji.stikenyong.features.editor.SettingsDialog
@@ -110,6 +119,13 @@ fun HomeScreen() {
     val log by session.log.lines.collectAsState()
     val state by session.state.collectAsState()
     val failure by session.failure.collectAsState()
+
+    // Ads: only ever allowed while no car is connected (see AdGate).
+    val ads: AdsController = remember {
+        if (BuildConfig.ADS_ENABLED) AdMobAdsController(context) else NoOpAdsController()
+    }
+    val adGate = remember { AdGate(now = SystemClock::elapsedRealtime) }
+    val adContext = AdContext(editing = false, consentReady = true)
 
     var steeringAxis by remember { mutableFloatStateOf(0f) }
     var throttleAxis by remember { mutableFloatStateOf(0f) }
@@ -155,6 +171,11 @@ fun HomeScreen() {
             steeringAxis = 0f
             throttleAxis = 0f
         }
+    }
+
+    LaunchedEffect(status) {
+        adGate.onStatus(status)
+        if (adGate.canLoadAds(adContext)) ads.start() else ads.pause()
     }
 
     // Keep the screen awake while connected: a screen that times out would drop the controls.
@@ -214,6 +235,11 @@ fun HomeScreen() {
     }
 
     BackHandler(enabled = editing) { cancelEdit() }
+
+    // Decided once each time Settings opens, so the panel never changes height while it is open.
+    val showBanner = remember(showSettings) {
+        showSettings && BuildConfig.ADS_ENABLED && adGate.canShowBanner(adContext)
+    }
 
     StikeNyongTheme(darkTheme = shown.theme == ThemeMode.DARK) {
         if (confirmDiscard) {
@@ -300,6 +326,7 @@ fun HomeScreen() {
                             enabled = !editing,
                             onClick = {
                                 if (busy) {
+                                    adGate.onUserDisconnect()
                                     session.disconnect()
                                 } else {
                                     val config = active.connection.toConfig()
@@ -400,6 +427,7 @@ fun HomeScreen() {
                         layoutMode = true
                     },
                     onClose = { if (editing) cancelEdit() else showSettings = false },
+                    bannerSlot = if (showBanner) ({ BannerSlot(AdUnits.SETTINGS_BANNER) }) else null,
                 )
             }
 
