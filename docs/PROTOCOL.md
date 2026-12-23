@@ -1,6 +1,7 @@
 # Stike Nyong data protocol
 
 For people writing the firmware on the ESP/Arduino side. The app only **sends**; it never expects a reply.
+Ready-made sketches are in `firmware/`.
 
 ## Link
 
