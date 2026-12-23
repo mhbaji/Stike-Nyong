@@ -114,4 +114,7 @@
     <string name="parent_check_message">Ask a parent. This opens an ad. What is %1$d × %2$d?</string>
     <string name="parent_check_answer">Answer</string>
     <string name="parent_check_wrong">That is not right. Here is a new question.</string>
+    <string name="session_title">Session summary</string>
+    <string name="session_duration">Time connected: %1$s</string>
+    <string name="session_commands">Commands sent: %1$d</string>
 </resources>

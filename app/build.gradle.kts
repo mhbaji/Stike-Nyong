@@ -61,6 +61,7 @@ android {
         debug {
             manifestPlaceholders["admobAppId"] = testAppId
             buildConfigField("boolean", "ADS_ENABLED", localProps.getProperty("ads.enabled", "true"))
+            buildConfigField("boolean", "ADS_CARD_ENABLED", localProps.getProperty("ads.card", "false"))
             buildConfigField("String", "AD_BANNER_SETTINGS", "\"$testBannerId\"")
             buildConfigField("String", "AD_BANNER_CARD", "\"$testBannerId\"")
             buildConfigField("String", "AD_REWARD_GALLERY", "\"$testRewardedId\"")
@@ -68,6 +69,7 @@ android {
         release {
             manifestPlaceholders["admobAppId"] = adId("admob.appId", testAppId, forRelease = true)
             buildConfigField("boolean", "ADS_ENABLED", localProps.getProperty("ads.enabled", "true"))
+            buildConfigField("boolean", "ADS_CARD_ENABLED", localProps.getProperty("ads.card", "false"))
             buildConfigField("String", "AD_BANNER_SETTINGS", "\"${adId("admob.banner.settings", testBannerId, true)}\"")
             buildConfigField("String", "AD_BANNER_CARD", "\"${adId("admob.banner.card", testBannerId, true)}\"")
             buildConfigField("String", "AD_REWARD_GALLERY", "\"${adId("admob.reward.gallery", testRewardedId, true)}\"")

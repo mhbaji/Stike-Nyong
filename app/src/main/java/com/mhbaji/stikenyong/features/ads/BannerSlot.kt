@@ -20,12 +20,12 @@ import com.google.android.gms.ads.AdView
  * from the start and nothing jumps when the ad arrives.
  */
 @Composable
-fun BannerSlot(adUnitId: String, modifier: Modifier = Modifier) {
+fun BannerSlot(adUnitId: String, modifier: Modifier = Modifier, fixedSize: AdSize? = null) {
     val context = LocalContext.current
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val widthDp = maxWidth.value.toInt()
-        val adSize = remember(widthDp) {
-            AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, widthDp)
+        val adSize = remember(widthDp, fixedSize) {
+            fixedSize ?: AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, widthDp)
         }
         val adView = remember(adUnitId, widthDp) {
             AdView(context).apply {

@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
@@ -87,6 +88,8 @@ import com.mhbaji.stikenyong.features.ads.AdsController
 import com.mhbaji.stikenyong.features.ads.BannerSlot
 import com.mhbaji.stikenyong.features.ads.NoOpAdsController
 import com.mhbaji.stikenyong.features.ads.RewardState
+import com.mhbaji.stikenyong.features.ads.SessionCard
+import com.mhbaji.stikenyong.features.ads.SessionSummary
 import com.mhbaji.stikenyong.features.ads.SharedPrefsRewardStore
 import com.mhbaji.stikenyong.features.ads.UnlockGalleryDialog
 import com.mhbaji.stikenyong.features.editor.DiscardChangesDialog
@@ -133,6 +136,8 @@ fun HomeScreen() {
         if (BuildConfig.ADS_ENABLED) AdMobAdsController(context) else NoOpAdsController()
     }
     val adGate = remember { AdGate(now = SystemClock::elapsedRealtime) }
+    val screenHeightDp = LocalConfiguration.current.screenHeightDp
+    val cardFits = screenHeightDp >= 420
     val adContext = AdContext(editing = false, consentReady = true)
 
     var steeringAxis by remember { mutableFloatStateOf(0f) }
@@ -198,9 +203,28 @@ fun HomeScreen() {
         }
     }
 
+    // The summary card: only after the user disconnects by tapping the button, and never while a link is open.
+    var sessionSummary by remember { mutableStateOf<SessionSummary?>(null) }
+    var connectedSince by remember { mutableLongStateOf(0L) }
     LaunchedEffect(status) {
         adGate.onStatus(status)
         if (adGate.canLoadAds(adContext)) ads.start() else ads.pause()
+        when (status) {
+            ConnectionStatus.CONNECTED -> connectedSince = SystemClock.elapsedRealtime()
+            ConnectionStatus.DISCONNECTED -> {
+                if (BuildConfig.ADS_ENABLED && BuildConfig.ADS_CARD_ENABLED && connectedSince > 0 &&
+                    adGate.canShowCard(adContext.copy(roomForCard = cardFits))
+                ) {
+                    sessionSummary = SessionSummary(
+                        durationMs = SystemClock.elapsedRealtime() - connectedSince,
+                        commandsSent = session.log.total,
+                    )
+                    adGate.onCardShown()
+                }
+                connectedSince = 0L
+            }
+            else -> sessionSummary = null
+        }
     }
 
     // Keep the screen awake while connected: a screen that times out would drop the controls.
@@ -493,6 +517,7 @@ fun HomeScreen() {
                     bannerSlot = if (showBanner) ({ BannerSlot(AdUnits.SETTINGS_BANNER) }) else null,
                 )
             }
+            sessionSummary?.let { SessionCard(it, onClose = { sessionSummary = null }) }
 
         }
     }

@@ -11,7 +11,13 @@ class SendLog(private val maxLines: Int = 200) {
     private val _lines = MutableStateFlow<List<String>>(emptyList())
     val lines: StateFlow<List<String>> = _lines.asStateFlow()
 
+    /** How many writes were accepted since the last [clear]. */
+    @Volatile
+    var total: Int = 0
+        private set
+
     fun add(data: ByteArray) {
+        total++
         val text = data.toString(Charsets.US_ASCII)
             .replace("\r", "\\r")
             .replace("\n", "\\n")
@@ -19,6 +25,7 @@ class SendLog(private val maxLines: Int = 200) {
     }
 
     fun clear() {
+        total = 0
         _lines.value = emptyList()
     }
 }

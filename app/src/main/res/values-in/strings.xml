@@ -114,4 +114,7 @@
     <string name="parent_check_message">Tanya orang tua. Ini akan membuka iklan. Berapa %1$d × %2$d?</string>
     <string name="parent_check_answer">Jawaban</string>
     <string name="parent_check_wrong">Belum tepat. Ini pertanyaan baru.</string>
+    <string name="session_title">Ringkasan sesi</string>
+    <string name="session_duration">Lama terhubung: %1$s</string>
+    <string name="session_commands">Perintah terkirim: %1$d</string>
 </resources>

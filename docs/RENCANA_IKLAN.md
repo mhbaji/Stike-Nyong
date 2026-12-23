@@ -1,6 +1,6 @@
 # Analisis & Rencana Pengembangan Iklan — "Stike Nyong"
 
-- Versi dokumen: 0.7 (Fase I-1, I-2, dan I-3 ditulis; draf kebijakan privasi di `docs/privacy.md`)
+- Versi dokumen: 0.8 (Fase I-1 sampai I-4 ditulis; kartu sesi mati secara bawaan, nyalakan dengan `ads.card=true` di `local.properties`; draf kebijakan privasi di `docs/privacy.md`)
 - Tanggal: 23 Desember 2026
 - Status: **rencana**. Belum ada kode iklan. Dikerjakan **setelah Fase 8** (uji & poles) selesai.
 - Keputusan pemilik proyek (23 Des 2026): target pengunduh adalah **orang tua**; hadiah iklan = **background gambar dari galeri**; interstitial/kartu tetap direncanakan tetapi **berukuran kecil di tengah, bukan layar penuh** (lihat 3.2).
