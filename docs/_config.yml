@@ -1,0 +1,8 @@
+# GitHub Pages (source: branch main, folder /docs). Only the pages below are meant to be public.
+title: Stike Nyong
+theme: jekyll-theme-minimal
+exclude:
+  - RENCANA_IKLAN.md
+  - SETUP.md
+  - UJI_DAN_RILIS.md
+  - tools

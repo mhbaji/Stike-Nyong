@@ -1,6 +1,6 @@
 # Analisis & Rencana Pengembangan Iklan — "Stike Nyong"
 
-- Versi dokumen: 0.4 (Fase I-1 selesai ditulis)
+- Versi dokumen: 0.5 (Fase I-1 selesai ditulis; draf kebijakan privasi di `docs/privacy.md`)
 - Tanggal: 23 Desember 2026
 - Status: **rencana**. Belum ada kode iklan. Dikerjakan **setelah Fase 8** (uji & poles) selesai.
 - Keputusan pemilik proyek (23 Des 2026): target pengunduh adalah **orang tua**; hadiah iklan = **background gambar dari galeri**; interstitial/kartu tetap direncanakan tetapi **berukuran kecil di tengah, bukan layar penuh** (lihat 3.2).
@@ -200,7 +200,7 @@ Total kasar I-0 sampai I-3: **± 1–2 minggu**.
 4. Gambar terbuka **24 jam** per tonton.
 5. **Gerbang orang tua**: ya (jawaban "perlu untuk anak").
 6. Opsi bebas iklan sekali bayar: **ditunda**, bukan bagian rencana ini; bisa dibahas lagi setelah aplikasi dirilis.
-7. Kebijakan privasi: dihosting di **GitHub Pages** dari repositori ini (folder `docs/`, dibuat di I-0).
+7. Kebijakan privasi: dihosting di **GitHub Pages** dari repositori ini (folder `docs/`). Draf sudah ada di `docs/privacy.md`; tinggal mengisi nama pemilik dan email, lalu mengaktifkan Pages.
 8. Akun AdMob dan Play Console: **sudah ada**.
 
 **Masih terbuka:** tidak ada yang menghalangi fase I-1.
