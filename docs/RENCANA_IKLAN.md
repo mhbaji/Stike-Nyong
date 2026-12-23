@@ -1,6 +1,6 @@
 # Analisis & Rencana Pengembangan Iklan — "Stike Nyong"
 
-- Versi dokumen: 0.2
+- Versi dokumen: 0.3
 - Tanggal: 23 Desember 2026
 - Status: **rencana**. Belum ada kode iklan. Dikerjakan **setelah Fase 8** (uji & poles) selesai.
 - Keputusan pemilik proyek (23 Des 2026): target pengunduh adalah **orang tua**; hadiah iklan = **background gambar dari galeri**; interstitial/kartu tetap direncanakan tetapi **berukuran kecil di tengah, bukan layar penuh** (lihat 3.2).
@@ -131,8 +131,8 @@ Aplikasi hanya bergantung pada `AdsController`. Mematikan iklan = mengganti ke `
 
 ### 5.4 Hadiah iklan: background gambar (diputuskan)
 - Memilih background **warna** dan **bawaan** tetap gratis. Memilih **gambar dari galeri** membutuhkan hadiah.
-- Pilihan lama: gambar terbuka **selamanya** setelah sekali menonton, atau **24 jam**. Disarankan **selamanya** (sederhana, tidak terasa menghukum); bisa diganti lewat satu konstanta.
-- Gambar yang sudah dipilih sebelum fitur ini ada tetap dipakai (tidak dicabut).
+- Setelah menonton satu iklan hadiah, gambar terbuka **24 jam** (diputuskan). Waktu mulai dan akhir disimpan sebagai cap waktu; saat habis, background gambar yang sedang dipakai kembali ke warna/bawaan sampai pengguna menonton lagi, dan berkas gambarnya **tidak dihapus**.
+- Berkas gambar yang sudah dipilih tidak dihapus saat masa 24 jam habis, sehingga muncul lagi begitu pengguna menonton ulang.
 - Status hadiah disimpan di berkas pengaturan aplikasi (bukan di profil), sehingga berlaku untuk semua profil.
 - Tombol "Pilih gambar" di Pengaturan (mode Ubah) tampil dengan keterangan "Tonton iklan singkat untuk membuka" bila belum terbuka. Hadiah diberikan hanya setelah callback hadiah dari SDK. Bila iklan gagal dimuat, tombol memberi tahu dengan sopan dan tidak mengunci fitur selamanya.
 
@@ -195,12 +195,13 @@ Total kasar I-0 sampai I-3: **± 1–2 minggu**.
 2. Hadiah iklan: background gambar dari galeri.
 3. Iklan di tengah layar berukuran kecil, bukan layar penuh: dipenuhi dengan kartu ringkasan sesi + iklan 300x250 (3.2).
 
-**Masih terbuka:**
-1. Gambar yang terbuka: **selamanya** (disarankan) atau 24 jam per tonton?
-2. Perlu **gerbang orang tua** sebelum tombol "Tonton iklan"? (disarankan ya)
-3. Opsi bebas iklan lewat pembelian sekali bayar (Play Billing) di versi berikutnya?
-4. Kebijakan privasi akan dihosting di mana (GitHub Pages dari repositori ini cukup)?
-5. Akun AdMob dan Play Console: sudah ada, atau perlu dibuat dulu? (langkah di luar kode)
+4. Gambar terbuka **24 jam** per tonton.
+5. **Gerbang orang tua**: ya (jawaban "perlu untuk anak").
+6. Opsi bebas iklan sekali bayar: **ditunda**, bukan bagian rencana ini; bisa dibahas lagi setelah aplikasi dirilis.
+7. Kebijakan privasi: dihosting di **GitHub Pages** dari repositori ini (folder `docs/`, dibuat di I-0).
+8. Akun AdMob dan Play Console: **sudah ada**.
+
+**Masih terbuka:** tidak ada yang menghalangi fase I-1.
 
 ## 10. Risiko dan mitigasi
 
